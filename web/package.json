@@ -14,13 +14,13 @@
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.4",
-    "astro": "^7.4.7",
-    "firebase": "^13.1.0",
-    "marked": "^18.1.0",
+    "@astrojs/sitemap": "^3.7.6",
+    "astro": "^7.4.13",
+    "firebase": "^13.4.0",
+    "marked": "^18.3.0",
     "minisearch": "^7.2.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.4"
+    "@types/node": "^26.6.6"
   }
 }
