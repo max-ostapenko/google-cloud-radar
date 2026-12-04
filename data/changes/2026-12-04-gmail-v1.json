@@ -1,0 +1,39 @@
+{
+  "id": "2026-12-04-gmail-v1",
+  "date": "2026-12-04",
+  "api": "gmail.v1",
+  "service": "Gmail API",
+  "title": "Gmail Drafts API Scope Refinement",
+  "summary": "The Gmail API has refined the OAuth scopes for draft operations (`delete`, `send`, `update`). The `gmail.addons.current.action.compose` scope has been removed from the recommended list for these methods, with `gmail.compose` now explicitly listed.",
+  "details": "For `users.drafts.delete`, `users.drafts.send`, and `users.drafts.update` methods, the `https://www.googleapis.com/auth/gmail.addons.current.action.compose` OAuth scope is no longer listed as a recommended permission. Developers should now primarily use `https://www.googleapis.com/auth/gmail.compose` or the broader `https://www.googleapis.com/auth/gmail.modify` when interacting with these draft-related endpoints. This update streamlines scope recommendations, moving away from an add-on specific scope for general draft management.",
+  "impact": "low",
+  "breaking": false,
+  "interesting_score": 5,
+  "tags": [
+    "gmail",
+    "oauth",
+    "scopes"
+  ],
+  "extracted_methods": [
+    "users.drafts.delete",
+    "users.drafts.send",
+    "users.drafts.update"
+  ],
+  "target_paths": [
+    "resources.users.resources.drafts.methods.delete.scopes[1]",
+    "resources.users.resources.drafts.methods.delete.scopes[2]",
+    "resources.users.resources.drafts.methods.delete.scopes[3]",
+    "resources.users.resources.drafts.methods.delete.scopes[4]",
+    "resources.users.resources.drafts.methods.send.scopes[1]",
+    "resources.users.resources.drafts.methods.send.scopes[2]",
+    "resources.users.resources.drafts.methods.send.scopes[3]",
+    "resources.users.resources.drafts.methods.update.scopes[1]",
+    "resources.users.resources.drafts.methods.update.scopes[2]",
+    "resources.users.resources.drafts.methods.update.scopes[3]",
+    "resources.users.resources.drafts.methods.update.scopes[4]"
+  ],
+  "diff_signature": "72acd3366e25cac076826cf2",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-04T08:44:04.858Z"
+}

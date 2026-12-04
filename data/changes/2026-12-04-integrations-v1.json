@@ -1,0 +1,34 @@
+{
+  "id": "2026-12-04-integrations-v1",
+  "date": "2026-12-04",
+  "api": "integrations.v1",
+  "service": "Application Integration",
+  "title": "Certificate IDs Now Read-Only; Connection Names Editable",
+  "summary": "The `credentialId` and `requestorId` fields in `GoogleCloudIntegrationsV1alphaCertificate` are now read-only, which is a breaking change if your code previously set them. Conversely, the `name` field in `GoogleCloudConnectorsV1Connection` is no longer read-only, providing more flexibility.",
+  "details": "Two properties within the `GoogleCloudIntegrationsV1alphaCertificate` schema, `credentialId` and `requestorId`, have been updated to be read-only. This means that any attempts to set these fields during certificate creation or updates will now fail. These fields are now service-managed and output-only.\n\nIn a separate change, the `name` property within the `GoogleCloudConnectorsV1Connection` schema has had its `readOnly` flag removed. This allows developers to set or modify the `name` field, which was previously immutable.",
+  "impact": "high",
+  "breaking": true,
+  "breaking_reasons": [
+    "Property 'credentialId' in schema 'GoogleCloudIntegrationsV1alphaCertificate' was made read-only / immutable",
+    "Property 'requestorId' in schema 'GoogleCloudIntegrationsV1alphaCertificate' was made read-only / immutable"
+  ],
+  "interesting_score": 8,
+  "tags": [
+    "breaking-change",
+    "schema-update",
+    "read-only"
+  ],
+  "extracted_methods": [],
+  "target_paths": [
+    "schemas.googlecloudconnectorsv1connection.properties.name.readonly",
+    "schemas.googlecloudintegrationsv1alphacertificate.properties.credentialid.readonly",
+    "schemas.googlecloudintegrationsv1alphacertificate.properties.requestorid.readonly"
+  ],
+  "diff_signature": "8756d62fd124734a799d15ac",
+  "migration_steps": [
+    "Review code that interacts with `GoogleCloudIntegrationsV1alphaCertificate`. Remove any attempts to set the `credentialId` or `requestorId` fields, as they are now service-managed and read-only."
+  ],
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-04T08:44:04.864Z"
+}

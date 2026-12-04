@@ -23,19 +23,14 @@
   "documentationLink": "https://cloud.google.com/composer/",
   "endpoints": [
     {
-      "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.africa-south1.rep.googleapis.com/",
-      "location": "africa-south1"
-    },
-    {
       "description": "Locational Endpoint",
       "endpointUrl": "https://africa-south1-composer.googleapis.com/",
       "location": "africa-south1"
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.asia-east1.rep.googleapis.com/",
-      "location": "asia-east1"
+      "endpointUrl": "https://composer.africa-south1.rep.googleapis.com/",
+      "location": "africa-south1"
     },
     {
       "description": "Locational Endpoint",
@@ -44,8 +39,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.asia-east2.rep.googleapis.com/",
-      "location": "asia-east2"
+      "endpointUrl": "https://composer.asia-east1.rep.googleapis.com/",
+      "location": "asia-east1"
     },
     {
       "description": "Locational Endpoint",
@@ -54,8 +49,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.asia-northeast1.rep.googleapis.com/",
-      "location": "asia-northeast1"
+      "endpointUrl": "https://composer.asia-east2.rep.googleapis.com/",
+      "location": "asia-east2"
     },
     {
       "description": "Locational Endpoint",
@@ -64,8 +59,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.asia-northeast2.rep.googleapis.com/",
-      "location": "asia-northeast2"
+      "endpointUrl": "https://composer.asia-northeast1.rep.googleapis.com/",
+      "location": "asia-northeast1"
     },
     {
       "description": "Locational Endpoint",
@@ -74,8 +69,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.asia-northeast3.rep.googleapis.com/",
-      "location": "asia-northeast3"
+      "endpointUrl": "https://composer.asia-northeast2.rep.googleapis.com/",
+      "location": "asia-northeast2"
     },
     {
       "description": "Locational Endpoint",
@@ -84,8 +79,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.asia-south1.rep.googleapis.com/",
-      "location": "asia-south1"
+      "endpointUrl": "https://composer.asia-northeast3.rep.googleapis.com/",
+      "location": "asia-northeast3"
     },
     {
       "description": "Locational Endpoint",
@@ -94,8 +89,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.asia-south2.rep.googleapis.com/",
-      "location": "asia-south2"
+      "endpointUrl": "https://composer.asia-south1.rep.googleapis.com/",
+      "location": "asia-south1"
     },
     {
       "description": "Locational Endpoint",
@@ -104,8 +99,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.asia-southeast1.rep.googleapis.com/",
-      "location": "asia-southeast1"
+      "endpointUrl": "https://composer.asia-south2.rep.googleapis.com/",
+      "location": "asia-south2"
     },
     {
       "description": "Locational Endpoint",
@@ -114,8 +109,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.asia-southeast2.rep.googleapis.com/",
-      "location": "asia-southeast2"
+      "endpointUrl": "https://composer.asia-southeast1.rep.googleapis.com/",
+      "location": "asia-southeast1"
     },
     {
       "description": "Locational Endpoint",
@@ -124,8 +119,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.asia-southeast3.rep.googleapis.com/",
-      "location": "asia-southeast3"
+      "endpointUrl": "https://composer.asia-southeast2.rep.googleapis.com/",
+      "location": "asia-southeast2"
     },
     {
       "description": "Locational Endpoint",
@@ -134,8 +129,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.australia-southeast1.rep.googleapis.com/",
-      "location": "australia-southeast1"
+      "endpointUrl": "https://composer.asia-southeast3.rep.googleapis.com/",
+      "location": "asia-southeast3"
     },
     {
       "description": "Locational Endpoint",
@@ -144,8 +139,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.australia-southeast2.rep.googleapis.com/",
-      "location": "australia-southeast2"
+      "endpointUrl": "https://composer.australia-southeast1.rep.googleapis.com/",
+      "location": "australia-southeast1"
     },
     {
       "description": "Locational Endpoint",
@@ -154,8 +149,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-central2.rep.googleapis.com/",
-      "location": "europe-central2"
+      "endpointUrl": "https://composer.australia-southeast2.rep.googleapis.com/",
+      "location": "australia-southeast2"
     },
     {
       "description": "Locational Endpoint",
@@ -164,8 +159,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-north1.rep.googleapis.com/",
-      "location": "europe-north1"
+      "endpointUrl": "https://composer.europe-central2.rep.googleapis.com/",
+      "location": "europe-central2"
     },
     {
       "description": "Locational Endpoint",
@@ -174,8 +169,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-north2.rep.googleapis.com/",
-      "location": "europe-north2"
+      "endpointUrl": "https://composer.europe-north1.rep.googleapis.com/",
+      "location": "europe-north1"
     },
     {
       "description": "Locational Endpoint",
@@ -184,8 +179,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-southwest1.rep.googleapis.com/",
-      "location": "europe-southwest1"
+      "endpointUrl": "https://composer.europe-north2.rep.googleapis.com/",
+      "location": "europe-north2"
     },
     {
       "description": "Locational Endpoint",
@@ -194,8 +189,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-west1.rep.googleapis.com/",
-      "location": "europe-west1"
+      "endpointUrl": "https://composer.europe-southwest1.rep.googleapis.com/",
+      "location": "europe-southwest1"
     },
     {
       "description": "Locational Endpoint",
@@ -204,8 +199,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-west10.rep.googleapis.com/",
-      "location": "europe-west10"
+      "endpointUrl": "https://composer.europe-west1.rep.googleapis.com/",
+      "location": "europe-west1"
     },
     {
       "description": "Locational Endpoint",
@@ -214,8 +209,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-west12.rep.googleapis.com/",
-      "location": "europe-west12"
+      "endpointUrl": "https://composer.europe-west10.rep.googleapis.com/",
+      "location": "europe-west10"
     },
     {
       "description": "Locational Endpoint",
@@ -224,8 +219,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-west15.rep.googleapis.com/",
-      "location": "europe-west15"
+      "endpointUrl": "https://composer.europe-west12.rep.googleapis.com/",
+      "location": "europe-west12"
     },
     {
       "description": "Locational Endpoint",
@@ -234,8 +229,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-west2.rep.googleapis.com/",
-      "location": "europe-west2"
+      "endpointUrl": "https://composer.europe-west15.rep.googleapis.com/",
+      "location": "europe-west15"
     },
     {
       "description": "Locational Endpoint",
@@ -244,8 +239,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-west3.rep.googleapis.com/",
-      "location": "europe-west3"
+      "endpointUrl": "https://composer.europe-west2.rep.googleapis.com/",
+      "location": "europe-west2"
     },
     {
       "description": "Locational Endpoint",
@@ -254,8 +249,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-west4.rep.googleapis.com/",
-      "location": "europe-west4"
+      "endpointUrl": "https://composer.europe-west3.rep.googleapis.com/",
+      "location": "europe-west3"
     },
     {
       "description": "Locational Endpoint",
@@ -264,8 +259,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-west6.rep.googleapis.com/",
-      "location": "europe-west6"
+      "endpointUrl": "https://composer.europe-west4.rep.googleapis.com/",
+      "location": "europe-west4"
     },
     {
       "description": "Locational Endpoint",
@@ -274,8 +269,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-west8.rep.googleapis.com/",
-      "location": "europe-west8"
+      "endpointUrl": "https://composer.europe-west6.rep.googleapis.com/",
+      "location": "europe-west6"
     },
     {
       "description": "Locational Endpoint",
@@ -284,8 +279,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.europe-west9.rep.googleapis.com/",
-      "location": "europe-west9"
+      "endpointUrl": "https://composer.europe-west8.rep.googleapis.com/",
+      "location": "europe-west8"
     },
     {
       "description": "Locational Endpoint",
@@ -294,8 +289,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.me-central1.rep.googleapis.com/",
-      "location": "me-central1"
+      "endpointUrl": "https://composer.europe-west9.rep.googleapis.com/",
+      "location": "europe-west9"
     },
     {
       "description": "Locational Endpoint",
@@ -304,8 +299,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.me-central2.rep.googleapis.com/",
-      "location": "me-central2"
+      "endpointUrl": "https://composer.me-central1.rep.googleapis.com/",
+      "location": "me-central1"
     },
     {
       "description": "Locational Endpoint",
@@ -314,8 +309,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.me-west1.rep.googleapis.com/",
-      "location": "me-west1"
+      "endpointUrl": "https://composer.me-central2.rep.googleapis.com/",
+      "location": "me-central2"
     },
     {
       "description": "Locational Endpoint",
@@ -324,8 +319,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.northamerica-northeast1.rep.googleapis.com/",
-      "location": "northamerica-northeast1"
+      "endpointUrl": "https://composer.me-west1.rep.googleapis.com/",
+      "location": "me-west1"
     },
     {
       "description": "Locational Endpoint",
@@ -334,8 +329,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.northamerica-northeast2.rep.googleapis.com/",
-      "location": "northamerica-northeast2"
+      "endpointUrl": "https://composer.northamerica-northeast1.rep.googleapis.com/",
+      "location": "northamerica-northeast1"
     },
     {
       "description": "Locational Endpoint",
@@ -344,8 +339,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.northamerica-south1.rep.googleapis.com/",
-      "location": "northamerica-south1"
+      "endpointUrl": "https://composer.northamerica-northeast2.rep.googleapis.com/",
+      "location": "northamerica-northeast2"
     },
     {
       "description": "Locational Endpoint",
@@ -354,8 +349,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.southamerica-east1.rep.googleapis.com/",
-      "location": "southamerica-east1"
+      "endpointUrl": "https://composer.northamerica-south1.rep.googleapis.com/",
+      "location": "northamerica-south1"
     },
     {
       "description": "Locational Endpoint",
@@ -364,8 +359,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.southamerica-west1.rep.googleapis.com/",
-      "location": "southamerica-west1"
+      "endpointUrl": "https://composer.southamerica-east1.rep.googleapis.com/",
+      "location": "southamerica-east1"
     },
     {
       "description": "Locational Endpoint",
@@ -374,8 +369,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.us-central1.rep.googleapis.com/",
-      "location": "us-central1"
+      "endpointUrl": "https://composer.southamerica-west1.rep.googleapis.com/",
+      "location": "southamerica-west1"
     },
     {
       "description": "Locational Endpoint",
@@ -384,8 +379,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.us-east1.rep.googleapis.com/",
-      "location": "us-east1"
+      "endpointUrl": "https://composer.us-central1.rep.googleapis.com/",
+      "location": "us-central1"
     },
     {
       "description": "Locational Endpoint",
@@ -394,8 +389,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.us-east4.rep.googleapis.com/",
-      "location": "us-east4"
+      "endpointUrl": "https://composer.us-east1.rep.googleapis.com/",
+      "location": "us-east1"
     },
     {
       "description": "Locational Endpoint",
@@ -404,8 +399,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.us-east5.rep.googleapis.com/",
-      "location": "us-east5"
+      "endpointUrl": "https://composer.us-east4.rep.googleapis.com/",
+      "location": "us-east4"
     },
     {
       "description": "Locational Endpoint",
@@ -414,8 +409,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.us-east7.rep.googleapis.com/",
-      "location": "us-east7"
+      "endpointUrl": "https://composer.us-east5.rep.googleapis.com/",
+      "location": "us-east5"
     },
     {
       "description": "Locational Endpoint",
@@ -424,8 +419,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.us-south1.rep.googleapis.com/",
-      "location": "us-south1"
+      "endpointUrl": "https://composer.us-east7.rep.googleapis.com/",
+      "location": "us-east7"
     },
     {
       "description": "Locational Endpoint",
@@ -434,8 +429,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.us-west1.rep.googleapis.com/",
-      "location": "us-west1"
+      "endpointUrl": "https://composer.us-south1.rep.googleapis.com/",
+      "location": "us-south1"
     },
     {
       "description": "Locational Endpoint",
@@ -444,8 +439,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.us-west2.rep.googleapis.com/",
-      "location": "us-west2"
+      "endpointUrl": "https://composer.us-west1.rep.googleapis.com/",
+      "location": "us-west1"
     },
     {
       "description": "Locational Endpoint",
@@ -454,8 +449,8 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.us-west3.rep.googleapis.com/",
-      "location": "us-west3"
+      "endpointUrl": "https://composer.us-west2.rep.googleapis.com/",
+      "location": "us-west2"
     },
     {
       "description": "Locational Endpoint",
@@ -464,12 +459,17 @@
     },
     {
       "description": "Regional Endpoint",
-      "endpointUrl": "https://composer.us-west4.rep.googleapis.com/",
-      "location": "us-west4"
+      "endpointUrl": "https://composer.us-west3.rep.googleapis.com/",
+      "location": "us-west3"
     },
     {
       "description": "Locational Endpoint",
       "endpointUrl": "https://us-west4-composer.googleapis.com/",
+      "location": "us-west4"
+    },
+    {
+      "description": "Regional Endpoint",
+      "endpointUrl": "https://composer.us-west4.rep.googleapis.com/",
       "location": "us-west4"
     },
     {
@@ -1561,7 +1561,7 @@
       }
     }
   },
-  "revision": "20261106",
+  "revision": "20261129",
   "rootUrl": "https://composer.googleapis.com/",
   "schemas": {
     "AirflowMetadataRetentionPolicyConfig": {
@@ -1586,6 +1586,38 @@
             "Retention policy is disabled."
           ],
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "AirflowRbacBinding": {
+      "description": "A binding for identities to a specific Airflow role.",
+      "id": "AirflowRbacBinding",
+      "properties": {
+        "members": {
+          "description": "Required. Specifies the identities to which the role is granted. Each identity has one of the following forms: * `user:{email}`: the email address of a user account. For example, `user:alice@example.com`. * `group:{email}`: the email address of a group. For example, `group:admins@example.com`. * `serviceAccount:{email}`: the email address of a service account. For example, `serviceAccount:my-sa@my-project.iam.gserviceaccount.com`. * `principal://iam.googleapis.com/locations/global/workforcePools/{pool_id}/subject/{subject_attribute_value}`: a single identity in a workforce identity pool. Each `user:`, `group:`, or `serviceAccount:` identity must exist when it is added, and its prefix must match its type. All bindings together can list at most 1000 members, counting repetitions, and at most 50 distinct groups.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "role": {
+          "description": "Required. Specifies the name of the Airflow role.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "AirflowRbacConfig": {
+      "description": "Declarative configuration for Airflow RBAC. The following example: ``` { \"bindings\": [ { \"role\":\"Admin\", \"members\": [\"group:example-group@example.com\"] }, { \"role\":\"Viewer\", \"members\": [\"user:example-user@example.com\", \"group:example-group@example.com\"] } ] } ``` would define an Airflow RBAC configuration with 2 bindings.",
+      "id": "AirflowRbacConfig",
+      "properties": {
+        "bindings": {
+          "description": "Required. Binds the identities (users, groups, service accounts, and workforce identity pool principals) to the Airflow roles. Must contain at least one binding.",
+          "items": {
+            "$ref": "AirflowRbacBinding"
+          },
+          "type": "array"
         }
       },
       "type": "object"
@@ -1753,7 +1785,8 @@
             "WARNING",
             "ERROR",
             "SUCCEEDED",
-            "FAILED"
+            "FAILED",
+            "RETIRING"
           ],
           "enumDescriptions": [
             "Not able to determine the status of the workload.",
@@ -1762,7 +1795,8 @@
             "Workload is running but there are some non-critical problems.",
             "Workload is not running due to an error.",
             "Workload has finished execution with success.",
-            "Workload has finished execution with failure."
+            "Workload has finished execution with failure.",
+            "Workload is retiring."
           ],
           "readOnly": true,
           "type": "string"
@@ -2425,6 +2459,10 @@
           "description": "Whether or not to skip setting Airflow overrides when loading the environment's state.",
           "type": "boolean"
         },
+        "skipAirflowRbacConfigSetting": {
+          "description": "Optional. Whether or not to skip setting Airflow RBAC configuration when loading the environment's state.",
+          "type": "boolean"
+        },
         "skipEnvironmentVariablesSetting": {
           "description": "Whether or not to skip setting environment variables when loading the environment's state.",
           "type": "boolean"
@@ -2956,6 +2994,10 @@
           },
           "description": "Optional. Apache Airflow configuration properties to override. Property keys contain the section and property names, separated by a hyphen, for example \"core-dags_are_paused_at_creation\". Section names must not contain hyphens (\"-\"), opening square brackets (\"[\"), or closing square brackets (\"]\"). The property name must not be empty and must not contain an equals sign (\"=\") or semicolon (\";\"). Section and property names must not contain a period (\".\"). Apache Airflow configuration property names must be written in [snake_case](https://en.wikipedia.org/wiki/Snake_case). Property values can contain any character, and can be written in any lower/upper case format. Certain Apache Airflow configuration property values are [blocked](/composer/docs/concepts/airflow-configurations), and cannot be overridden.",
           "type": "object"
+        },
+        "airflowRbacConfig": {
+          "$ref": "AirflowRbacConfig",
+          "description": "Optional. The Airflow Role-Based Access Control (RBAC) configuration."
         },
         "auditLogsReplicationMode": {
           "description": "Optional. The selected mode of audit logs replication. This field is supported for Cloud Composer environments in versions composer-3-airflow-*.*.*-build.* and newer.",

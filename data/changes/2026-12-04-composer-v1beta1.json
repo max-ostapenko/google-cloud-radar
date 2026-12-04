@@ -1,0 +1,47 @@
+{
+  "id": "2026-12-04-composer-v1beta1",
+  "date": "2026-12-04",
+  "api": "composer.v1beta1",
+  "service": "Cloud Composer",
+  "title": "Cloud Composer Adds Airflow RBAC Configuration",
+  "summary": "Cloud Composer environments now support declarative configuration of Airflow Role-Based Access Control (RBAC) directly through the `SoftwareConfig` schema. This enables granular permission management within your Airflow environments. Additionally, a new option to skip RBAC settings during snapshot loads and a new `RETIRING` workload state have been introduced.",
+  "details": "Developers can now define Airflow RBAC configurations for their Cloud Composer environments. A new optional property, `airflowRbacConfig`, has been added to the `SoftwareConfig` schema. This property accepts an `AirflowRbacConfig` object, which contains a required `bindings` array. Each binding, represented by an `AirflowRbacBinding` object, specifies a `role` (string, required) and a list of `members` (array of strings, required) who are granted that role. Members can be users, groups, service accounts, or workforce identity pool principals. This allows for programmatic and declarative management of Airflow permissions.\n\nFor snapshot operations, a new optional boolean parameter, `skipAirflowRbacConfigSetting`, has been added to the `LoadSnapshotRequest`. This provides flexibility to either apply or ignore the Airflow RBAC configuration when loading an environment's state from a snapshot. Finally, the `ComposerWorkloadStatus.state` enum now includes a `RETIRING` value, offering more detailed status information for environment workloads.",
+  "impact": "medium",
+  "breaking": false,
+  "interesting_score": 8,
+  "tags": [
+    "Airflow",
+    "RBAC",
+    "Security",
+    "Composer"
+  ],
+  "extracted_methods": [
+    "ComposerWorkloadStatus.state"
+  ],
+  "target_paths": [
+    "schemas.airflowrbacbinding.description",
+    "schemas.airflowrbacbinding.id",
+    "schemas.airflowrbacbinding.properties.members.description",
+    "schemas.airflowrbacbinding.properties.members.items.type",
+    "schemas.airflowrbacbinding.properties.members.type",
+    "schemas.airflowrbacbinding.properties.role.description",
+    "schemas.airflowrbacbinding.properties.role.type",
+    "schemas.airflowrbacbinding.type",
+    "schemas.airflowrbacconfig.description",
+    "schemas.airflowrbacconfig.id",
+    "schemas.airflowrbacconfig.properties.bindings.description",
+    "schemas.airflowrbacconfig.properties.bindings.items.$ref",
+    "schemas.airflowrbacconfig.properties.bindings.type",
+    "schemas.airflowrbacconfig.type",
+    "schemas.composerworkloadstatus.properties.state.enum[7]",
+    "schemas.composerworkloadstatus.properties.state.enumdescriptions[7]",
+    "schemas.loadsnapshotrequest.properties.skipairflowrbacconfigsetting.description",
+    "schemas.loadsnapshotrequest.properties.skipairflowrbacconfigsetting.type",
+    "schemas.softwareconfig.properties.airflowrbacconfig.$ref",
+    "schemas.softwareconfig.properties.airflowrbacconfig.description"
+  ],
+  "diff_signature": "749dc44b478c01627b48102f",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-04T08:44:04.853Z"
+}
