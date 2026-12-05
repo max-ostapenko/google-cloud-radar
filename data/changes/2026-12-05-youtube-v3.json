@@ -1,0 +1,43 @@
+{
+  "id": "2026-12-05-youtube-v3",
+  "date": "2026-12-05",
+  "api": "youtube.v3",
+  "service": "YouTube Data API",
+  "title": "YouTube Data API: Caption Sync Parameter Deprecated",
+  "summary": "The `sync` parameter for `captions.insert` and `captions.update` methods has been deprecated. Additionally, several parameter descriptions have been clarified for better developer guidance.",
+  "details": "The `sync` parameter in `captions.insert` and `captions.update` methods is now marked as deprecated. While it may still function, developers are advised to discontinue its use and update their code to reflect this change. For `captions.delete` and `playlistItems.delete` methods, the `id` parameter description now explicitly states it is `Required`, reinforcing its critical role in identifying resources for deletion. The `hl` parameter in `i18nLanguages.list` received a clearer description, including its default value of `en_US`. Furthermore, the `id` parameter for `playlistItems.list` now has an expanded description detailing its usage, interaction with other filter parameters, and behavior regarding pagination and `videoId`. Finally, `etag` properties in `ChannelBannerResource` and `PlaylistItemListResponse` schemas now include descriptive text.",
+  "impact": "low",
+  "breaking": false,
+  "interesting_score": 5,
+  "tags": [
+    "Deprecation",
+    "Documentation",
+    "Captions",
+    "Playlists"
+  ],
+  "extracted_methods": [
+    "captions.delete",
+    "captions.insert",
+    "captions.update",
+    "i18nlanguages.list",
+    "playlistitems.delete",
+    "playlistitems.list"
+  ],
+  "target_paths": [
+    "resources.captions.methods.delete.parameters.id.description",
+    "resources.captions.methods.insert.parameters.sync.deprecated",
+    "resources.captions.methods.update.parameters.sync.deprecated",
+    "resources.i18nlanguages.methods.list.parameters.hl.description",
+    "resources.playlistitems.methods.delete.parameters.id.description",
+    "resources.playlistitems.methods.list.parameters.id.description",
+    "schemas.channelbannerresource.properties.etag.description",
+    "schemas.playlistitemlistresponse.properties.etag.description"
+  ],
+  "diff_signature": "0e1bb73cad062837b1c86690",
+  "migration_steps": [
+    "Developers should review their usage of the `sync` parameter in `captions.insert` and `captions.update` and remove it from their API calls."
+  ],
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-05T02:20:39.014Z"
+}
