@@ -284,6 +284,7 @@ const schemaData = {
       var sections = document.querySelectorAll('#cards-container .month-section');
       var latestDate = cards.length > 0 ? (cards[0].getAttribute('data-date') || '') : '';
       var minDate = '';
+      var maxDate = '';
       if (timeline === '60d' && latestDate) {
         minDate = new Date(new Date(latestDate + 'T00:00:00Z').getTime() - 60 * 86400000).toISOString().slice(0, 10);
       } else if (timeline === '90d' && latestDate) {
@@ -291,10 +292,16 @@ const schemaData = {
       } else if (timeline === 'all') {
         minDate = '';
       } else if (timeline && timeline.indexOf(':') !== -1) {
-        minDate = timeline.split(':')[0] || '';
+        var rangeParts = timeline.split(':');
+        minDate = rangeParts[0] || '';
+        maxDate = rangeParts[1] || '';
       } else if (latestDate) {
         minDate = new Date(new Date(latestDate + 'T00:00:00Z').getTime() - 30 * 86400000).toISOString().slice(0, 10);
       }
+
+      var normalizedImpact = impact === 'high-impact' ? 'high' : impact;
+      var supportedImpacts = { breaking: true, high: true, medium: true, low: true };
+      var activeImpactFilter = normalizedImpact && supportedImpacts[normalizedImpact] ? normalizedImpact : '';
 
       for (var i = 0; i < sections.length; i++) {
         sections[i].style.display = '';
@@ -302,10 +309,10 @@ const schemaData = {
       for (var j = 0; j < cards.length; j++) {
         var card = cards[j];
         var d = card.getAttribute('data-date') || '';
-        var show = !minDate || d >= minDate;
-        if (show && impact && impact !== 'all') {
-          if (impact === 'breaking') show = card.getAttribute('data-breaking') === 'true';
-          else show = card.getAttribute('data-impact') === impact;
+        var show = (!minDate || d >= minDate) && (!maxDate || d <= maxDate);
+        if (show && activeImpactFilter) {
+          if (activeImpactFilter === 'breaking') show = card.getAttribute('data-breaking') === 'true';
+          else show = card.getAttribute('data-impact') === activeImpactFilter;
         }
         card.style.display = show ? '' : 'none';
       }
@@ -868,7 +875,10 @@ const schemaData = {
     }
   }
 
+  let feedAuthHydrated = false;
   const initFeedAuthSync = async () => {
+    if (feedAuthHydrated) return;
+    feedAuthHydrated = true;
     const { onAuthChange, getUserAlertPreferences } = await import('../lib/firebase');
     onAuthChange(async (user: any) => {
       if (user) {
@@ -884,12 +894,17 @@ const schemaData = {
       }
     });
   };
-  import('../lib/authHint').then(({ hasStoredAuthSession }) => {
-    if (!hasStoredAuthSession()) return;
-    if ('requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(initFeedAuthSync, { timeout: 2000 });
+  import('../lib/authHint').then(({ AUTH_ACTIVATED_EVENT, hasStoredAuthSession }) => {
+    if (hasStoredAuthSession()) {
+      if ('requestIdleCallback' in window) {
+        (window as any).requestIdleCallback(initFeedAuthSync, { timeout: 2000 });
+      } else {
+        setTimeout(initFeedAuthSync, 1500);
+      }
     } else {
-      setTimeout(initFeedAuthSync, 1500);
+      window.addEventListener(AUTH_ACTIVATED_EVENT, () => {
+        initFeedAuthSync();
+      }, { once: true });
     }
   });
 

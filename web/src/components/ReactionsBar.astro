@@ -45,7 +45,7 @@ const { slug, helpfulCount = 0, notHelpfulCount = 0, liveSync = false } = Astro.
 
 <script>
   import type { ReactionType } from '../lib/firebase';
-  import { hasStoredAuthSession } from '../lib/authHint';
+  import { AUTH_ACTIVATED_EVENT, hasStoredAuthSession } from '../lib/authHint';
 
   function updateButtons(container: HTMLElement, userVotes: Record<string, boolean>) {
     const buttons = container.querySelectorAll<HTMLButtonElement>('.reaction-btn');
@@ -221,36 +221,42 @@ const { slug, helpfulCount = 0, notHelpfulCount = 0, liveSync = false } = Astro.
     });
   }
 
-  // Register onAuthChange listener once globally after idle only if user has an auth session
+  // Register onAuthChange listener once globally after idle or on auth activation
   let authListenerRegistered = false;
-  if (!authListenerRegistered && hasStoredAuthSession()) {
+  const registerAuthSync = async () => {
+    if (authListenerRegistered) return;
     authListenerRegistered = true;
-    const registerAuthSync = async () => {
-      const { onAuthChange, listenToUserReactions } = await import('../lib/firebase');
-      onAuthChange((user) => {
-        const containers = document.querySelectorAll<HTMLElement>('.reactions-bar-container');
-        containers.forEach((container) => {
-          const slug = container.dataset.slug;
-          if (!slug) return;
-          if (user && container.dataset.listening) {
-            listenToUserReactions(slug, user.uid, (liveVotes) => {
-              const storageKey = `gcp_radar_reactions_${slug}`;
-              try {
-                localStorage.setItem(storageKey, JSON.stringify(liveVotes));
-              } catch {}
-              updateButtons(container, liveVotes);
-            });
-          } else if (!user) {
-            updateButtons(container, {});
-          }
-        });
+    const { onAuthChange, listenToUserReactions } = await import('../lib/firebase');
+    onAuthChange((user) => {
+      const containers = document.querySelectorAll<HTMLElement>('.reactions-bar-container');
+      containers.forEach((container) => {
+        const slug = container.dataset.slug;
+        if (!slug) return;
+        if (user && container.dataset.listening) {
+          listenToUserReactions(slug, user.uid, (liveVotes) => {
+            const storageKey = `gcp_radar_reactions_${slug}`;
+            try {
+              localStorage.setItem(storageKey, JSON.stringify(liveVotes));
+            } catch {}
+            updateButtons(container, liveVotes);
+          });
+        } else if (!user) {
+          updateButtons(container, {});
+        }
       });
-    };
+    });
+  };
+
+  if (hasStoredAuthSession()) {
     if ('requestIdleCallback' in window) {
       (window as any).requestIdleCallback(registerAuthSync, { timeout: 2000 });
     } else {
       setTimeout(registerAuthSync, 1500);
     }
+  } else {
+    window.addEventListener(AUTH_ACTIVATED_EVENT, () => {
+      registerAuthSync();
+    }, { once: true });
   }
 
   initReactionsBar();

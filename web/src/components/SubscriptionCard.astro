@@ -184,7 +184,10 @@ const isService = variant === 'service';
         updateCardState(user, updatedPrefs);
       });
 
+      let cardAuthHydrated = false;
       const hydrateSubscriptionCard = async () => {
+        if (cardAuthHydrated) return;
+        cardAuthHydrated = true;
         const { onAuthChange, getUserAlertPreferences } = await import('../lib/firebase');
         onAuthChange(async (user) => {
           if (user) {
@@ -195,12 +198,17 @@ const isService = variant === 'service';
           }
         });
       };
-      import('../lib/authHint').then(({ hasStoredAuthSession }) => {
-        if (!hasStoredAuthSession()) return;
-        if ('requestIdleCallback' in window) {
-          (window as any).requestIdleCallback(hydrateSubscriptionCard, { timeout: 2000 });
+      import('../lib/authHint').then(({ AUTH_ACTIVATED_EVENT, hasStoredAuthSession }) => {
+        if (hasStoredAuthSession()) {
+          if ('requestIdleCallback' in window) {
+            (window as any).requestIdleCallback(hydrateSubscriptionCard, { timeout: 2000 });
+          } else {
+            setTimeout(hydrateSubscriptionCard, 1500);
+          }
         } else {
-          setTimeout(hydrateSubscriptionCard, 1500);
+          window.addEventListener(AUTH_ACTIVATED_EVENT, () => {
+            hydrateSubscriptionCard();
+          }, { once: true });
         }
       });
 
