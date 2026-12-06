@@ -251,22 +251,78 @@ const schemaData = {
 
   <!-- Grouped Monthly Feed Stream -->
   <div class="feed-timeline" id="cards-container">
-    {monthGroups.map((group, index) => (
-      <section
-        class={`month-section ${index === 0 ? 'is-latest' : ''}`}
-        data-month={group.key}
-        id={`month-${group.key}`}
-        aria-label={`${group.label} Updates`}
-      >
-        <h2 class="sr-only">{group.label} Updates</h2>
-        <div class="month-cards-list">
-          {group.entries.map((entry) => (
-            <ChangeCard entry={entry} />
-          ))}
-        </div>
-      </section>
-    ))}
+    {monthGroups.map((group, index) => {
+      const groupHidden = group.entries.every((e) => e.date < min30d);
+      return (
+        <section
+          class={`month-section ${index === 0 ? 'is-latest' : ''}`}
+          style={groupHidden ? 'display: none;' : undefined}
+          data-month={group.key}
+          id={`month-${group.key}`}
+          aria-label={`${group.label} Updates`}
+        >
+          <h2 class="sr-only">{group.label} Updates</h2>
+          <div class="month-cards-list">
+            {group.entries.map((entry) => (
+              <ChangeCard entry={entry} initialHidden={entry.date < min30d} />
+            ))}
+          </div>
+        </section>
+      );
+    })}
   </div>
+
+  <script is:inline>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var timeline = params.get('timeline');
+      var impact = params.get('impact') || params.get('filter');
+      var q = params.get('q');
+      if (!timeline && !impact && !q) return;
+
+      var cards = document.querySelectorAll('#cards-container .change-card');
+      var sections = document.querySelectorAll('#cards-container .month-section');
+      var latestDate = cards.length > 0 ? (cards[0].getAttribute('data-date') || '') : '';
+      var minDate = '';
+      if (timeline === '60d' && latestDate) {
+        minDate = new Date(new Date(latestDate + 'T00:00:00Z').getTime() - 60 * 86400000).toISOString().slice(0, 10);
+      } else if (timeline === '90d' && latestDate) {
+        minDate = new Date(new Date(latestDate + 'T00:00:00Z').getTime() - 90 * 86400000).toISOString().slice(0, 10);
+      } else if (timeline === 'all') {
+        minDate = '';
+      } else if (timeline && timeline.indexOf(':') !== -1) {
+        minDate = timeline.split(':')[0] || '';
+      } else if (latestDate) {
+        minDate = new Date(new Date(latestDate + 'T00:00:00Z').getTime() - 30 * 86400000).toISOString().slice(0, 10);
+      }
+
+      for (var i = 0; i < sections.length; i++) {
+        sections[i].style.display = '';
+      }
+      for (var j = 0; j < cards.length; j++) {
+        var card = cards[j];
+        var d = card.getAttribute('data-date') || '';
+        var show = !minDate || d >= minDate;
+        if (show && impact && impact !== 'all') {
+          if (impact === 'breaking') show = card.getAttribute('data-breaking') === 'true';
+          else show = card.getAttribute('data-impact') === impact;
+        }
+        card.style.display = show ? '' : 'none';
+      }
+      for (var s = 0; s < sections.length; s++) {
+        var sec = sections[s];
+        var secCards = sec.querySelectorAll('.change-card');
+        var anyVisible = false;
+        for (var k = 0; k < secCards.length; k++) {
+          if (secCards[k].style.display !== 'none') {
+            anyVisible = true;
+            break;
+          }
+        }
+        sec.style.display = anyVisible ? '' : 'none';
+      }
+    })();
+  </script>
 
   <div id="no-results" class="no-results-state" style="display: none;">
     <div class="no-results-icon">
@@ -828,11 +884,14 @@ const schemaData = {
       }
     });
   };
-  if ('requestIdleCallback' in window) {
-    (window as any).requestIdleCallback(initFeedAuthSync, { timeout: 2000 });
-  } else {
-    setTimeout(initFeedAuthSync, 1500);
-  }
+  import('../lib/authHint').then(({ hasStoredAuthSession }) => {
+    if (!hasStoredAuthSession()) return;
+    if ('requestIdleCallback' in window) {
+      (window as any).requestIdleCallback(initFeedAuthSync, { timeout: 2000 });
+    } else {
+      setTimeout(initFeedAuthSync, 1500);
+    }
+  });
 
   window.addEventListener('radar_alert_prefs_update', (e: any) => {
     const isSubscribed = Boolean(e.detail?.breakingAlerts || e.detail?.weeklyDigest);

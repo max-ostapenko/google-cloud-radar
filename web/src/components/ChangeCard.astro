@@ -4,9 +4,13 @@ import ReactionsBar from './ReactionsBar.astro';
 
 interface Props {
   entry: FeedEntry;
+  initialHidden?: boolean;
 }
 
-const { entry } = Astro.props;
+const { entry, initialHidden = false } = Astro.props;
+const MAX_CARD_METHODS = 6;
+const displayedMethods = (entry.extractedMethods || []).slice(0, MAX_CARD_METHODS);
+const remainingMethodsCount = Math.max(0, (entry.extractedMethods || []).length - MAX_CARD_METHODS);
 
 // Date formatting
 const formattedDate = new Date(entry.date + 'T00:00:00Z').toLocaleDateString('en-US', {
@@ -33,6 +37,7 @@ const allBreakingReasons = siblings
 
 <article 
   class={`change-card ${entry.breaking ? 'is-breaking' : ''}`}
+  style={initialHidden ? 'display: none;' : undefined}
   data-slug={entry.slug}
   data-service={entry.service.toLowerCase()}
   data-api={allApisText.toLowerCase()}
@@ -81,8 +86,8 @@ const allBreakingReasons = siblings
 
       {entry.breaking ? (
         <span class="badge badge-breaking" title="This update contains breaking API changes">
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-            <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+            <use href="#icon-warning" />
           </svg>
           Breaking
         </span>
@@ -145,12 +150,17 @@ const allBreakingReasons = siblings
     <div class="methods-section">
       <span class="methods-label">Methods:</span>
       <div class="methods-list">
-        {entry.extractedMethods.map((method) => (
+        {displayedMethods.map((method) => (
           <button class="method-chip copy-method-btn" data-copy={method} title="Click to copy method" type="button">
             <span class="method-rpc-tag">RPC</span>
             <code class="method-name">{method}</code>
           </button>
         ))}
+        {remainingMethodsCount > 0 && (
+          <a href={`/changes/${entry.slug}`} class="method-chip method-more-link">
+            +{remainingMethodsCount} more
+          </a>
+        )}
       </div>
     </div>
   )}
@@ -186,20 +196,16 @@ const allBreakingReasons = siblings
         title="Share"
         aria-label="Share API Update"
       >
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="18" cy="5" r="3"></circle>
-          <circle cx="6" cy="12" r="3"></circle>
-          <circle cx="18" cy="19" r="3"></circle>
-          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <use href="#icon-share" />
         </svg>
         <span>Share</span>
       </button>
 
       <a href={`/changes/${entry.slug}`} class="details-cta">
         <span>View Details</span>
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M5 12h14M12 5l7 7-7 7"/>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <use href="#icon-arrow-right" />
         </svg>
       </a>
     </div>
@@ -216,6 +222,8 @@ const allBreakingReasons = siblings
     transition: all 0.2s ease;
     box-shadow: var(--shadow-sm);
     position: relative;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 240px;
   }
 
   .change-card:hover {

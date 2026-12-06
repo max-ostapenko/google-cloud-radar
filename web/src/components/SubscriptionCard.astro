@@ -195,11 +195,14 @@ const isService = variant === 'service';
           }
         });
       };
-      if ('requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(hydrateSubscriptionCard, { timeout: 2000 });
-      } else {
-        setTimeout(hydrateSubscriptionCard, 1500);
-      }
+      import('../lib/authHint').then(({ hasStoredAuthSession }) => {
+        if (!hasStoredAuthSession()) return;
+        if ('requestIdleCallback' in window) {
+          (window as any).requestIdleCallback(hydrateSubscriptionCard, { timeout: 2000 });
+        } else {
+          setTimeout(hydrateSubscriptionCard, 1500);
+        }
+      });
 
       window.addEventListener('radar_alert_prefs_update', (e: any) => {
         if (e.detail) {

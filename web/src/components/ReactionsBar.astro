@@ -3,12 +3,17 @@ interface Props {
   slug: string;
   helpfulCount?: number;
   notHelpfulCount?: number;
+  liveSync?: boolean;
 }
 
-const { slug, helpfulCount = 0, notHelpfulCount = 0 } = Astro.props;
+const { slug, helpfulCount = 0, notHelpfulCount = 0, liveSync = false } = Astro.props;
 ---
 
-<div class="card-reactions-group reactions-bar-container" data-slug={slug}>
+<div
+  class="card-reactions-group reactions-bar-container"
+  data-slug={slug}
+  data-live-sync={liveSync ? 'true' : 'false'}
+>
   <button 
     class={`card-reaction-btn reaction-btn ${helpfulCount > 0 ? 'has-count' : ''}`}
     data-type="like_change" 
@@ -18,8 +23,7 @@ const { slug, helpfulCount = 0, notHelpfulCount = 0 } = Astro.props;
     type="button"
   >
     <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M7 10v12"></path>
-      <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h3"></path>
+      <use href="#icon-thumb-up" />
     </svg>
     <span class="reaction-count" data-count-type="like_change" style={helpfulCount > 0 ? '' : 'display: none;'}>{helpfulCount}</span>
   </button>
@@ -33,8 +37,7 @@ const { slug, helpfulCount = 0, notHelpfulCount = 0 } = Astro.props;
     type="button"
   >
     <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M17 14V2"></path>
-      <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3"></path>
+      <use href="#icon-thumb-down" />
     </svg>
     <span class="reaction-count" data-count-type="false_positive_or_duplicate" style={notHelpfulCount > 0 ? '' : 'display: none;'}>{notHelpfulCount}</span>
   </button>
@@ -42,6 +45,7 @@ const { slug, helpfulCount = 0, notHelpfulCount = 0 } = Astro.props;
 
 <script>
   import type { ReactionType } from '../lib/firebase';
+  import { hasStoredAuthSession } from '../lib/authHint';
 
   function updateButtons(container: HTMLElement, userVotes: Record<string, boolean>) {
     const buttons = container.querySelectorAll<HTMLButtonElement>('.reaction-btn');
@@ -59,6 +63,68 @@ const { slug, helpfulCount = 0, notHelpfulCount = 0 } = Astro.props;
         }
       }
     });
+  }
+
+  async function attachListeners(container: HTMLElement) {
+    const slug = container.dataset.slug;
+    if (!slug || container.dataset.listening) return;
+    container.dataset.listening = 'true';
+    const storageKey = `gcp_radar_reactions_${slug}`;
+    let userVotes: Record<string, boolean> = {};
+    try {
+      userVotes = JSON.parse(localStorage.getItem(storageKey) || '{}');
+    } catch {}
+
+    const { listenToChange, getFirebaseAuth, listenToUserReactions } = await import('../lib/firebase');
+
+    listenToChange(slug, (changeData) => {
+      if (changeData?.reaction_counts) {
+        const buttons = container.querySelectorAll<HTMLButtonElement>('.reaction-btn');
+        buttons.forEach((btn) => {
+          const type = btn.getAttribute('data-type') as ReactionType;
+          if (type && changeData.reaction_counts?.[type] !== undefined) {
+            const countBadge = btn.querySelector('.reaction-count') as HTMLElement;
+            const val = Math.max(0, changeData.reaction_counts[type]);
+            if (countBadge) {
+              countBadge.textContent = String(val);
+              countBadge.style.display = (val > 0 || userVotes[type]) ? 'inline-block' : 'none';
+            }
+            if (val > 0) btn.classList.add('has-count');
+            else if (!userVotes[type]) btn.classList.remove('has-count');
+          }
+        });
+      }
+    });
+
+    if (hasStoredAuthSession()) {
+      const currentUser = (await getFirebaseAuth()).currentUser;
+      if (currentUser) {
+        listenToUserReactions(slug, currentUser.uid, (liveVotes) => {
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(liveVotes));
+          } catch {}
+          updateButtons(container, liveVotes);
+        });
+      }
+    }
+  }
+
+  let sharedObserver: IntersectionObserver | null = null;
+  function getSharedObserver(): IntersectionObserver | null {
+    if (sharedObserver || !('IntersectionObserver' in window)) return sharedObserver;
+    sharedObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const target = entry.target as HTMLElement;
+            sharedObserver?.unobserve(target);
+            attachListeners(target);
+          }
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    return sharedObserver;
   }
 
   function initReactionsBar() {
@@ -80,63 +146,21 @@ const { slug, helpfulCount = 0, notHelpfulCount = 0 } = Astro.props;
 
       updateButtons(container, userVotes);
 
-      // Attach Firestore listeners only when card approaches viewport and after idle
-      const attachListeners = async () => {
-        if (container.dataset.listening) return;
-        container.dataset.listening = 'true';
-        const { listenToChange, getFirebaseAuth, listenToUserReactions } = await import('../lib/firebase');
-
-        listenToChange(slug, (changeData) => {
-          if (changeData?.reaction_counts) {
-            const buttons = container.querySelectorAll<HTMLButtonElement>('.reaction-btn');
-            buttons.forEach((btn) => {
-              const type = btn.getAttribute('data-type') as ReactionType;
-              if (type && changeData.reaction_counts?.[type] !== undefined) {
-                const countBadge = btn.querySelector('.reaction-count') as HTMLElement;
-                const val = Math.max(0, changeData.reaction_counts[type]);
-                if (countBadge) {
-                  countBadge.textContent = String(val);
-                  countBadge.style.display = (val > 0 || userVotes[type]) ? 'inline-block' : 'none';
-                }
-                if (val > 0) btn.classList.add('has-count');
-                else if (!userVotes[type]) btn.classList.remove('has-count');
-              }
-            });
+      // Only open live Firestore listeners on detail pages or when explicitly enabled
+      if (container.dataset.liveSync === 'true') {
+        const scheduleAttach = () => {
+          const observer = getSharedObserver();
+          if (observer) {
+            observer.observe(container);
+          } else {
+            attachListeners(container);
           }
-        });
-
-        const currentUser = (await getFirebaseAuth()).currentUser;
-        if (currentUser) {
-          listenToUserReactions(slug, currentUser.uid, (liveVotes) => {
-            try {
-              localStorage.setItem(storageKey, JSON.stringify(liveVotes));
-            } catch {}
-            updateButtons(container, liveVotes);
-          });
-        }
-      };
-
-      const scheduleAttach = () => {
-        if ('IntersectionObserver' in window) {
-          const observer = new IntersectionObserver(
-            (entries) => {
-              if (entries.some((entry) => entry.isIntersecting)) {
-                observer.disconnect();
-                attachListeners();
-              }
-            },
-            { rootMargin: '200px' }
-          );
-          observer.observe(container);
+        };
+        if ('requestIdleCallback' in window) {
+          (window as any).requestIdleCallback(scheduleAttach, { timeout: 2000 });
         } else {
-          attachListeners();
+          setTimeout(scheduleAttach, 1500);
         }
-      };
-
-      if ('requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(scheduleAttach, { timeout: 2000 });
-      } else {
-        setTimeout(scheduleAttach, 1500);
       }
 
       const buttons = container.querySelectorAll<HTMLButtonElement>('.reaction-btn');
@@ -197,9 +221,9 @@ const { slug, helpfulCount = 0, notHelpfulCount = 0 } = Astro.props;
     });
   }
 
-  // Register onAuthChange listener once globally after idle
+  // Register onAuthChange listener once globally after idle only if user has an auth session
   let authListenerRegistered = false;
-  if (!authListenerRegistered) {
+  if (!authListenerRegistered && hasStoredAuthSession()) {
     authListenerRegistered = true;
     const registerAuthSync = async () => {
       const { onAuthChange, listenToUserReactions } = await import('../lib/firebase');

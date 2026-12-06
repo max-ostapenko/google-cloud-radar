@@ -445,6 +445,36 @@ const shouldIndex = isIndexableChange(entry);
               })}
             </div>
 
+            <script is:inline>
+              (function () {
+                var match = window.location.hash.match(/^#(?:version=)?([a-z0-9_.-]+)$/i);
+                if (!match) return;
+                var requested = match[1].toLowerCase();
+                var tabs = document.querySelectorAll('[data-version-tab]');
+                var panels = document.querySelectorAll('[data-version-panel]');
+                var targetTab = null;
+                for (var i = 0; i < tabs.length; i++) {
+                  var v = tabs[i].getAttribute('data-version-tab');
+                  if (v && v.toLowerCase() === requested) {
+                    targetTab = tabs[i];
+                    break;
+                  }
+                }
+                if (!targetTab) return;
+                var targetVer = targetTab.getAttribute('data-version-tab');
+                for (var t = 0; t < tabs.length; t++) {
+                  var sel = tabs[t] === targetTab;
+                  tabs[t].classList.toggle('is-active', sel);
+                  tabs[t].setAttribute('aria-selected', sel ? 'true' : 'false');
+                }
+                for (var p = 0; p < panels.length; p++) {
+                  var show = panels[p].getAttribute('data-version-panel') === targetVer;
+                  panels[p].classList.toggle('is-active', show);
+                  panels[p].hidden = !show;
+                }
+              })();
+            </script>
+
             {(narrativePartition.sharedCount > 0 || sharedMethods.length > 0) && (
               <section class="shared-changes-section" aria-label="Shared cross-version changes">
                 <header class="shared-changes-header">
@@ -518,6 +548,7 @@ const shouldIndex = isIndexableChange(entry);
             slug={entry.docId || entry.slug}
             helpfulCount={entry.reaction_counts?.like_change ?? 0}
             notHelpfulCount={entry.reaction_counts?.false_positive_or_duplicate ?? 0}
+            liveSync={true}
           />
           {
             entry.tags && entry.tags.length > 0 && (
