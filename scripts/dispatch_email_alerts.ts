@@ -105,7 +105,7 @@ export async function sendResendEmail(options: SendEmailOptions): Promise<boolea
     'User-Agent': 'Google-Cloud-Radar-Dispatcher/1.0',
   };
 
-  const unsubscribeUrl = `https://google-cloud-radar.com/?action=alerts&unsubscribe=true&email=${encodeURIComponent(toEmail)}`;
+  const unsubscribeUrl = 'https://google-cloud-radar.com/?action=alerts&unsubscribe=true';
   const unsubscribeMailto = 'mailto:alerts@google-cloud-radar.com?subject=unsubscribe';
 
   const payload: Record<string, any> = {
@@ -115,7 +115,6 @@ export async function sendResendEmail(options: SendEmailOptions): Promise<boolea
     html: htmlContent,
     headers: {
       'List-Unsubscribe': `<${unsubscribeUrl}>, <${unsubscribeMailto}>`,
-      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     },
   };
   if (textContent) {
@@ -366,7 +365,7 @@ export function renderBreakingChangesEmailHtml(changes: Array<Record<string, any
           <tr>
             <td style="padding: 18px 24px; background-color: #f8f9fa; border-top: 1px solid #dadce0; text-align: center; font-size: 12px; color: #70757a;">
               You received this automated notification because you subscribed to instant breaking change alerts on <a href="https://google-cloud-radar.com" style="color: #1a73e8; text-decoration: none;">Google Cloud Radar</a>.<br><br>
-              <a href="https://google-cloud-radar.com/?action=alerts" style="color: #5f6368; text-decoration: underline;">Manage Alert Preferences</a> &nbsp;|&nbsp; <a href="https://google-cloud-radar.com/?impact=breaking" style="color: #5f6368; text-decoration: underline;">View All Breaking Alerts</a>
+              <a href="https://google-cloud-radar.com/?action=alerts" style="color: #5f6368; text-decoration: underline;">Manage Alert Preferences</a> &nbsp;|&nbsp; <a href="https://google-cloud-radar.com/?impact=breaking" style="color: #5f6368; text-decoration: underline;">View All Breaking Alerts</a> &nbsp;|&nbsp; <a href="https://google-cloud-radar.com/?action=alerts&amp;unsubscribe=true" style="color: #5f6368; text-decoration: underline;">Unsubscribe</a>
             </td>
           </tr>
         </table>

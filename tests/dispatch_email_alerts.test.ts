@@ -39,6 +39,8 @@ describe('dispatch_email_alerts', () => {
       'https://google-cloud-radar.com/changes/2026-08-30-aiplatform-v1beta1'
     );
     expect(html).toContain('https://google-cloud-radar.com/?action=alerts');
+    expect(html).toContain('https://google-cloud-radar.com/?action=alerts&amp;unsubscribe=true');
+    expect(html).toContain('Unsubscribe');
     expect(html).toContain('publishers.v1beta1.compact');
   });
 
@@ -184,8 +186,11 @@ describe('dispatch_email_alerts', () => {
     expect(fetchSpy).toHaveBeenCalledOnce();
     expect(capturedBody).toBeDefined();
     expect(capturedBody.headers).toBeDefined();
-    expect(capturedBody.headers['List-Unsubscribe']).toContain('https://google-cloud-radar.com/?action=alerts&unsubscribe=true');
-    expect(capturedBody.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+    expect(capturedBody.headers['List-Unsubscribe']).toBe(
+      '<https://google-cloud-radar.com/?action=alerts&unsubscribe=true>, <mailto:alerts@google-cloud-radar.com?subject=unsubscribe>'
+    );
+    expect(capturedBody.headers['List-Unsubscribe']).not.toContain('test@example.com');
+    expect(capturedBody.headers['List-Unsubscribe-Post']).toBeUndefined();
     expect(capturedBody.text).toBe('Test');
     fetchSpy.mockRestore();
   });

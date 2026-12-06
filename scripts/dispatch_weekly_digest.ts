@@ -313,7 +313,7 @@ export function renderWeeklyDigestHtml(changes: any[], weekLabel?: string): stri
           <tr>
             <td style="padding: 18px 24px; background-color: #f8f9fa; border-top: 1px solid #dadce0; text-align: center; font-size: 12px; color: #70757a;">
               You received this weekly digest because you enabled email updates on <a href="https://google-cloud-radar.com" style="color: #1a73e8; text-decoration: none;">Google Cloud Radar</a>.<br><br>
-              <a href="https://google-cloud-radar.com/?action=alerts" style="color: #5f6368; text-decoration: underline;">Manage Alert Preferences</a> &nbsp;|&nbsp; <a href="https://google-cloud-radar.com/stats" style="color: #5f6368; text-decoration: underline;">90-Day Cloud Velocity Benchmark</a>
+              <a href="https://google-cloud-radar.com/?action=alerts" style="color: #5f6368; text-decoration: underline;">Manage Alert Preferences</a> &nbsp;|&nbsp; <a href="https://google-cloud-radar.com/stats" style="color: #5f6368; text-decoration: underline;">90-Day Cloud Velocity Benchmark</a> &nbsp;|&nbsp; <a href="https://google-cloud-radar.com/?action=alerts&amp;unsubscribe=true" style="color: #5f6368; text-decoration: underline;">Unsubscribe</a>
             </td>
           </tr>
         </table>
