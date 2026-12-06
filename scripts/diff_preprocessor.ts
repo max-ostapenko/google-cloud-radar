@@ -47,12 +47,10 @@ export const MAX_ENTRIES_PER_CATEGORY = 60;
 export const MAX_GIT_BUFFER = 50 * 1024 * 1024;
 
 export function getChangedDiscoveryFiles(baseRef: string, headRef = 'WORKTREE'): string[] {
-  let args: string[];
-  if (!headRef || headRef === 'WORKTREE') {
-    args = ['diff', '--name-only', baseRef, '--', 'discoveries/'];
-  } else {
-    args = ['diff', '--name-only', baseRef, headRef, '--', 'discoveries/'];
-  }
+  const isWorktree = !headRef || headRef === 'WORKTREE';
+  const args = isWorktree
+    ? ['diff', '--name-only', baseRef, '--', 'discoveries/']
+    : ['diff', '--name-only', baseRef, headRef, '--', 'discoveries/'];
 
   try {
     const stdout = execFileSync('git', args, {
@@ -60,10 +58,32 @@ export function getChangedDiscoveryFiles(baseRef: string, headRef = 'WORKTREE'):
       stdio: ['pipe', 'pipe', 'ignore'],
       maxBuffer: MAX_GIT_BUFFER,
     });
-    return stdout
-      .split('\n')
-      .map((p) => p.trim())
-      .filter((p) => p.endsWith('.json'));
+    const files = new Set(
+      stdout
+        .split('\n')
+        .map((p) => p.trim())
+        .filter((p) => p.endsWith('.json'))
+    );
+
+    if (isWorktree) {
+      const untrackedStdout = execFileSync(
+        'git',
+        ['ls-files', '--others', '--exclude-standard', '--', 'discoveries/'],
+        {
+          encoding: 'utf-8',
+          stdio: ['pipe', 'pipe', 'ignore'],
+          maxBuffer: MAX_GIT_BUFFER,
+        }
+      );
+      for (const line of untrackedStdout.split('\n')) {
+        const p = line.trim();
+        if (p.endsWith('.json')) {
+          files.add(p);
+        }
+      }
+    }
+
+    return Array.from(files).sort();
   } catch (err: any) {
     console.warn(`git diff --name-only failed: ${err.message}`);
     return [];
@@ -201,6 +221,101 @@ export function parseSchemaPropertyPath(parts: string[]): ParsedSchemaPropertyPa
   };
 }
 
+export type Aip203Marker = 'REQUIRED' | 'IMMUTABLE' | 'OUTPUT_ONLY';
+
+const AIP203_LEADING_RE = /^(Required|Optional|Immutable|Output only|Input only|Identifier)\.\s*/i;
+
+const AIP203_MARKER_LABELS: Record<Aip203Marker, string> = {
+  REQUIRED: 'Required',
+  IMMUTABLE: 'Immutable',
+  OUTPUT_ONLY: 'Output only',
+};
+
+export function extractAip203Markers(description: unknown): Set<Aip203Marker> {
+  const markers = new Set<Aip203Marker>();
+  if (typeof description !== 'string') return markers;
+
+  let remaining = description.trimStart();
+  while (remaining.length > 0) {
+    const match = remaining.match(AIP203_LEADING_RE);
+    if (!match) break;
+
+    const token = match[1].toLowerCase();
+    if (token === 'required') markers.add('REQUIRED');
+    else if (token === 'immutable') markers.add('IMMUTABLE');
+    else if (token === 'output only') markers.add('OUTPUT_ONLY');
+
+    remaining = remaining.slice(match[0].length).trimStart();
+  }
+
+  return markers;
+}
+
+export interface ParsedMethodParameterPath {
+  methodPath: string;
+  paramName: string;
+  paramPrefix: string;
+  attr: string;
+}
+
+export function parseMethodParameterPath(parts: string[]): ParsedMethodParameterPath | null {
+  if (!parts.includes('parameters') || parts.includes('schemas')) {
+    return null;
+  }
+  const pIdx = parts.indexOf('parameters');
+  if (parts.length !== pIdx + 3) {
+    return null;
+  }
+  const methodSegments = parts
+    .slice(0, pIdx)
+    .filter((seg) => seg !== 'resources' && seg !== 'methods');
+  return {
+    methodPath: methodSegments.join('.') || 'service',
+    paramName: parts[pIdx + 1],
+    paramPrefix: parts.slice(0, pIdx + 2).join('.'),
+    attr: parts[pIdx + 2],
+  };
+}
+
+export function detectAip203BreakingReasons(
+  pathStr: string,
+  oldDesc: unknown,
+  newDesc: unknown
+): string[] {
+  const parts = pathStr.split('.');
+  const schemaProp = parseSchemaPropertyPath(parts);
+  const isSchemaDesc = Boolean(
+    schemaProp && schemaProp.attrParts.length === 1 && schemaProp.attrParts[0] === 'description'
+  );
+  const paramProp = !isSchemaDesc ? parseMethodParameterPath(parts) : null;
+  const isParamDesc = Boolean(paramProp && paramProp.attr === 'description');
+
+  if (!isSchemaDesc && !isParamDesc) {
+    return [];
+  }
+
+  const oldMarkers = extractAip203Markers(oldDesc);
+  const newMarkers = extractAip203Markers(newDesc);
+  const reasons: string[] = [];
+
+  for (const marker of ['REQUIRED', 'IMMUTABLE', 'OUTPUT_ONLY'] as const) {
+    if (newMarkers.has(marker) && !oldMarkers.has(marker)) {
+      const label = AIP203_MARKER_LABELS[marker];
+      if (isSchemaDesc && schemaProp) {
+        reasons.push(
+          `Property '${schemaProp.propPath}' in schema '${schemaProp.schemaName}' became ${label} (AIP-203)`
+        );
+      } else if (isParamDesc && paramProp) {
+        reasons.push(
+          `Parameter '${paramProp.paramName}' on '${paramProp.methodPath}' became ${label} (AIP-203)`
+        );
+      }
+    }
+  }
+
+  return reasons;
+}
+
 const HIGH_SIGNAL_LEAVES = new Set([
   'httpMethod',
   'path',
@@ -278,8 +393,13 @@ export function detectBreakingChanges(
       if (schemaProp && schemaProp.attrParts.length === 1) {
         const attr = schemaProp.attrParts[0];
         if (attr === 'readOnly' && (newVal === true || newVal === 'true')) {
-          const reason = `Property '${schemaProp.propPath}' in schema '${schemaProp.schemaName}' was made read-only / immutable`;
-          if (!reasons.includes(reason)) reasons.push(reason);
+          const propExisted = Object.keys(oldFlat).some(
+            (k) => k === schemaProp.propPrefix || k.startsWith(`${schemaProp.propPrefix}.`)
+          );
+          if (propExisted) {
+            const reason = `Property '${schemaProp.propPath}' in schema '${schemaProp.schemaName}' was made read-only / immutable`;
+            if (!reasons.includes(reason)) reasons.push(reason);
+          }
         } else if (attr === 'required' && (newVal === true || newVal === 'true')) {
           const schemaPrefix = `schemas.${schemaProp.schemaName}`;
           const schemaExisted = Object.keys(oldFlat).some(
@@ -288,6 +408,27 @@ export function detectBreakingChanges(
           if (schemaExisted) {
             const reason = `Property '${schemaProp.propPath}' in schema '${schemaProp.schemaName}' was changed to strictly required`;
             if (!reasons.includes(reason)) reasons.push(reason);
+          }
+        } else if (attr === 'description') {
+          const propExisted = Object.keys(oldFlat).some(
+            (k) => k === schemaProp.propPrefix || k.startsWith(`${schemaProp.propPrefix}.`)
+          );
+          if (propExisted) {
+            for (const reason of detectAip203BreakingReasons(p, '', newVal)) {
+              if (!reasons.includes(reason)) reasons.push(reason);
+            }
+          }
+        }
+      } else {
+        const paramProp = parseMethodParameterPath(parts);
+        if (paramProp && paramProp.attr === 'description') {
+          const paramExisted = Object.keys(oldFlat).some(
+            (k) => k === paramProp.paramPrefix || k.startsWith(`${paramProp.paramPrefix}.`)
+          );
+          if (paramExisted) {
+            for (const reason of detectAip203BreakingReasons(p, '', newVal)) {
+              if (!reasons.includes(reason)) reasons.push(reason);
+            }
           }
         }
       }
@@ -414,6 +555,13 @@ export function detectBreakingChanges(
           const reason = `Parameter '${paramName}' changed ${attr} from '${oldVal}' to '${newVal}'`;
           if (!reasons.includes(reason)) reasons.push(reason);
         }
+      }
+    }
+
+    // AIP-203 contract tightenings in modified descriptions (Required / Immutable / Output only)
+    if (parts[parts.length - 1] === 'description') {
+      for (const reason of detectAip203BreakingReasons(p, oldVal, newVal)) {
+        if (!reasons.includes(reason)) reasons.push(reason);
       }
     }
 
@@ -604,9 +752,21 @@ export function buildStructuredDiff(
   const allModified = filterNoise(modifiedPaths);
 
   // Separate description-only modifications so they don't inflate LLM context
-  // (d7ce66d8: feed fluff from unfiltered description edits)
-  const descriptionOnlyModified = allModified.filter(isDescriptionOnly);
-  const modified = allModified.filter((p) => !isDescriptionOnly(p));
+  // (d7ce66d8: feed fluff from unfiltered description edits), while keeping
+  // AIP-203 contract tightenings in description diffs.
+  const aip203Modified = new Set(
+    allModified.filter(
+      (p) =>
+        isDescriptionOnly(p) &&
+        detectAip203BreakingReasons(p, oldFlat[p], newFlat[p]).length > 0
+    )
+  );
+  const descriptionOnlyModified = allModified.filter(
+    (p) => isDescriptionOnly(p) && !aip203Modified.has(p)
+  );
+  const modified = allModified.filter(
+    (p) => !isDescriptionOnly(p) || aip203Modified.has(p)
+  );
 
   if ((Object.keys(newFlat).length === 0 && Object.keys(oldFlat).length > 0) ||
       (Object.keys(newFlat).length < 5 && removed.length > 40 && added.length === 0)) {
