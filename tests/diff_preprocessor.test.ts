@@ -865,7 +865,7 @@ describe('Diff Preprocessor', () => {
     expect(result!.breaking_reasons).toContain(
       "Property 'config.lockedNested' in schema 'ParentSchema' was made read-only / immutable"
     );
-    expect(result!.breaking_reasons).toContain(
+    expect(result!.breaking_reasons).not.toContain(
       "Property 'config.addedReadOnlyNested' in schema 'ParentSchema' was made read-only / immutable"
     );
     expect(result!.breaking_reasons).toContain(
@@ -975,6 +975,151 @@ describe('Diff Preprocessor', () => {
         (e: any) => e.path === 'resources.jobs.methods.query.parameters.zzzMandatory.required'
       )
     ).toBe(true);
+  });
+
+  it('does not flag newly added readOnly properties as breaking, while flagging existing properties made readOnly', () => {
+    const old = {
+      schemas: {
+        Resource: {
+          properties: {
+            existingProp: { type: 'string' },
+          },
+        },
+      },
+    };
+    const nextWithNewReadOnly = {
+      schemas: {
+        Resource: {
+          properties: {
+            existingProp: { type: 'string' },
+            newOutputOnlyProp: { type: 'string', readOnly: true },
+          },
+        },
+      },
+    };
+    const res1 = diff_preprocessor.buildStructuredDiff(
+      'test.v1.json',
+      JSON.stringify(old),
+      JSON.stringify(nextWithNewReadOnly)
+    );
+    expect(res1).not.toBeNull();
+    expect(res1!.is_breaking).toBe(false);
+    expect(res1!.breaking_reasons).toEqual([]);
+
+    const nextWithExistingReadOnly = {
+      schemas: {
+        Resource: {
+          properties: {
+            existingProp: { type: 'string', readOnly: true },
+          },
+        },
+      },
+    };
+    const res2 = diff_preprocessor.buildStructuredDiff(
+      'test.v1.json',
+      JSON.stringify(old),
+      JSON.stringify(nextWithExistingReadOnly)
+    );
+    expect(res2).not.toBeNull();
+    expect(res2!.is_breaking).toBe(true);
+    expect(res2!.breaking_reasons).toContain(
+      "Property 'existingProp' in schema 'Resource' was made read-only / immutable"
+    );
+  });
+
+  it('detects AIP-203 description tightenings while still filtering pure prose edits', () => {
+    const old = {
+      schemas: {
+        Job: {
+          properties: {
+            name: { type: 'string', description: 'Optional. The job name.' },
+            region: { type: 'string', description: 'The region.' },
+            proseOnly: { type: 'string', description: 'Old prose.' },
+          },
+        },
+      },
+      resources: {
+        jobs: {
+          methods: {
+            create: {
+              httpMethod: 'POST',
+              parameters: {
+                parent: { type: 'string', description: 'Optional. Parent path.' },
+              },
+            },
+          },
+        },
+      },
+    };
+    const nextBreaking = {
+      schemas: {
+        Job: {
+          properties: {
+            name: { type: 'string', description: 'Required. Immutable. The job name.' },
+            region: { type: 'string', description: 'Output only. The region.' },
+            proseOnly: { type: 'string', description: 'Updated prose.' },
+            brandNew: { type: 'string', description: 'Required. Brand new field.' },
+          },
+        },
+      },
+      resources: {
+        jobs: {
+          methods: {
+            create: {
+              httpMethod: 'POST',
+              parameters: {
+                parent: { type: 'string', description: 'Required. Parent path.' },
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const resBreaking = diff_preprocessor.buildStructuredDiff(
+      'test.v1.json',
+      JSON.stringify(old),
+      JSON.stringify(nextBreaking)
+    );
+    expect(resBreaking).not.toBeNull();
+    expect(resBreaking!.is_breaking).toBe(true);
+    expect(resBreaking!.breaking_reasons).toContain(
+      "Property 'name' in schema 'Job' became Required (AIP-203)"
+    );
+    expect(resBreaking!.breaking_reasons).toContain(
+      "Property 'name' in schema 'Job' became Immutable (AIP-203)"
+    );
+    expect(resBreaking!.breaking_reasons).toContain(
+      "Property 'region' in schema 'Job' became Output only (AIP-203)"
+    );
+    expect(resBreaking!.breaking_reasons).toContain(
+      "Parameter 'parent' on 'jobs.create' became Required (AIP-203)"
+    );
+    expect(
+      resBreaking!.breaking_reasons.some((r: string) => r.includes('brandNew'))
+    ).toBe(false);
+    expect(
+      resBreaking!.modified.some((m: any) => m.path.includes('proseOnly'))
+    ).toBe(false);
+
+    // Pure prose edit (even containing the word "required" mid-sentence) is still filtered out
+    const nextProseOnly = {
+      ...old,
+      schemas: {
+        Job: {
+          properties: {
+            ...old.schemas.Job.properties,
+            proseOnly: { type: 'string', description: 'This field is not required.' },
+          },
+        },
+      },
+    };
+    const resProse = diff_preprocessor.buildStructuredDiff(
+      'test.v1.json',
+      JSON.stringify(old),
+      JSON.stringify(nextProseOnly)
+    );
+    expect(resProse).toBeNull();
   });
 });
 

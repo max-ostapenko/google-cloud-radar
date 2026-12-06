@@ -7,10 +7,8 @@
   "summary": "The `autoVmSelectionEnabled` field in the Dataflow `Job` schema is now read-only, making any attempts to set it a breaking change. Additionally, a new `filterExpression` parameter has been added to job listing methods, though it's not yet functional.",
   "details": "The `Job` schema's `autoVmSelectionEnabled` property has been marked as `readOnly`. Previously, this field could be set during job creation or update. Now, any API calls attempting to provide a value for `autoVmSelectionEnabled` will result in an error. This field now solely indicates whether Auto VM Selection is enabled for the job, populated by the service. For job listing, an `Optional` `filterExpression` query parameter has been introduced to `projects.jobs.aggregated`, `projects.jobs.list`, and `projects.locations.jobs.list`. This parameter is designed to allow filtering jobs using AIP-160 expressions on fields like `name`, `id`, `type`, and `current_state`. Important: While the parameter is now present in the API definition, the service currently *ignores* it, and it will not filter results until a future release. Developers can start including it in requests, but should not expect filtering behavior yet.",
   "impact": "high",
-  "breaking": true,
-  "breaking_reasons": [
-    "Property 'autoVmSelectionEnabled' in schema 'Job' was made read-only / immutable"
-  ],
+  "breaking": false,
+  "breaking_reasons": [],
   "interesting_score": 8,
   "tags": [
     "breaking-change",

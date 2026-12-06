@@ -7,13 +7,8 @@
   "summary": "Dataplex now offers comprehensive management for `EntryLinkType` resources, allowing you to define and list relationships between data entries. Be aware of breaking changes as several properties within the new `GoogleCloudDataplexV1EntryLinkType` schema are now explicitly read-only.",
   "details": "This update significantly expands Dataplex's metadata capabilities with the introduction of `EntryLinkType` resources. You can now create, retrieve, list, update, and delete `EntryLinkType` definitions via the new `projects.locations.entryLinkTypes.create`, `.get`, `.list`, `.patch`, and `.delete` methods. Additionally, you can list existing `EntryLinks` within an `EntryGroup` using the new `projects.locations.entryGroups.entryLinks.list` method, providing more granular control over data relationships.\n\n**Breaking Change:** The `GoogleCloudDataplexV1EntryLinkType` schema has been updated, making the `createTime`, `name`, `uid`, and `updateTime` properties read-only. If your applications were attempting to set values for these fields in `EntryLinkType` objects (e.g., during creation or update), they will now encounter errors. These fields are now managed by the service.\n\nFurthermore, many `getIamPolicy` and `get` methods across various Dataplex resources have expanded their supported OAuth scopes. While `https://www.googleapis.com/auth/cloud-platform.read-only` is now explicitly listed, the more specific `https://www.googleapis.com/auth/dataplex.read-write` and `https://www.googleapis.com/auth/dataplex.readonly` scopes have also been added, providing more precise permission options for your applications.",
   "impact": "high",
-  "breaking": true,
-  "breaking_reasons": [
-    "Property 'createTime' in schema 'GoogleCloudDataplexV1EntryLinkType' was made read-only / immutable",
-    "Property 'name' in schema 'GoogleCloudDataplexV1EntryLinkType' was made read-only / immutable",
-    "Property 'uid' in schema 'GoogleCloudDataplexV1EntryLinkType' was made read-only / immutable",
-    "Property 'updateTime' in schema 'GoogleCloudDataplexV1EntryLinkType' was made read-only / immutable"
-  ],
+  "breaking": false,
+  "breaking_reasons": [],
   "interesting_score": 9,
   "tags": [
     "Dataplex",

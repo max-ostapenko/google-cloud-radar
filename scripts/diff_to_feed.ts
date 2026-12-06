@@ -134,12 +134,20 @@ export async function runDiffToFeed(options: {
   head?: string;
   date?: string;
   dryRun?: boolean;
-}): Promise<string[]> {
+  extractDiffsFn?: typeof extractStructuredDiffs;
+  analyzeFn?: typeof analyzeApiDiff;
+  getRecentFeedEntriesFn?: typeof getRecentFeedEntries;
+  writeInsightsFn?: typeof writeInsights;
+} = {}): Promise<string[]> {
   const baseRef = options.base || 'HEAD';
   const headRef = options.head || 'WORKTREE';
   const insightDate = options.date || new Date().toISOString().slice(0, 10);
+  const extractDiffsFn = options.extractDiffsFn || extractStructuredDiffs;
+  const analyzeFn = options.analyzeFn || analyzeApiDiff;
+  const getRecentFeedEntriesFn = options.getRecentFeedEntriesFn || getRecentFeedEntries;
+  const writeInsightsFn = options.writeInsightsFn || writeInsights;
 
-  const structuredDiffs = extractStructuredDiffs(baseRef, headRef);
+  const structuredDiffs = extractDiffsFn(baseRef, headRef);
   if (structuredDiffs.length === 0) {
     console.log('No meaningful API changes found — nothing to publish.');
     return [];
@@ -159,9 +167,10 @@ export async function runDiffToFeed(options: {
   }
 
   const insights: Array<Record<string, any>> = [];
+  const failedApis: string[] = [];
   for (const diff of structuredDiffs) {
     const api = diff.api || 'unknown';
-    const [existingTodayContent, recentHistory] = getRecentFeedEntries(api, insightDate);
+    const [existingTodayContent, recentHistory] = getRecentFeedEntriesFn(api, insightDate);
 
     if (existingTodayContent) {
       console.log(`Found existing feed entry for ${api} today. Will request LLM merge.`);
@@ -181,7 +190,7 @@ export async function runDiffToFeed(options: {
       ? recentHistory.map((h) => `--- Entry Date: ${h.date} (Slug: ${h.slug}) ---\n${h.content}`).join('\n\n')
       : null;
 
-    const insight = await analyzeApiDiff(diff, existingTodayContent, recentHistoryContent);
+    const insight = await analyzeFn(diff, existingTodayContent, recentHistoryContent);
     if (insight) {
       if (diff.is_breaking !== undefined) {
         insight.breaking = Boolean(insight.breaking || diff.is_breaking);
@@ -198,8 +207,13 @@ export async function runDiffToFeed(options: {
       insight.target_paths = Array.from(paths).sort();
       insights.push(insight);
     } else {
-      console.warn(`  No insight returned for ${api} (LLM unavailable or failed)`);
+      console.error(`  LLM analysis failed for ${api}; aborting commit to avoid losing diff.`);
+      failedApis.push(api);
     }
+  }
+
+  if (failedApis.length > 0) {
+    throw new Error(`LLM analysis failed for ${failedApis.length} API(s): ${failedApis.join(', ')}`);
   }
 
   if (insights.length === 0) {
@@ -207,7 +221,7 @@ export async function runDiffToFeed(options: {
     return [];
   }
 
-  const written = writeInsights(insights, insightDate);
+  const written = writeInsightsFn(insights, insightDate);
   if (written.length > 0) {
     console.log(`\nPublished ${written.length} insight(s) to data/:`);
     for (const slug of written) {

@@ -3,6 +3,7 @@ import {
   computeDiffSignature,
   extractMethodAndPathMetadata,
   isDuplicateDiff,
+  runDiffToFeed,
 } from '../scripts/diff_to_feed.ts';
 import { callWithRetry, isRetryableGeminiError, parseModelJson } from '../scripts/llm_client.ts';
 
@@ -250,6 +251,29 @@ describe('parseModelJson', () => {
   it('throws on invalid JSON syntax', () => {
     const raw = '```json\n{ not valid json }\n```';
     expect(() => parseModelJson(raw)).toThrow();
+  });
+});
+
+describe('runDiffToFeed failure handling', () => {
+  it('throws when LLM analysis returns null for a non-duplicate diff', async () => {
+    const fakeDiff = {
+      api: 'bigquery.v2',
+      added: [{ path: 'schemas.Job.properties.foo.type', value: 'string' }],
+      removed: [],
+      modified: [],
+      extracted_methods: [],
+      target_paths: ['schemas.job.properties.foo.type'],
+    };
+
+    await expect(
+      runDiffToFeed({
+        date: '2026-12-06',
+        extractDiffsFn: () => [fakeDiff],
+        getRecentFeedEntriesFn: () => [null, []],
+        analyzeFn: async () => null,
+        writeInsightsFn: () => [],
+      })
+    ).rejects.toThrow('LLM analysis failed for 1 API(s): bigquery.v2');
   });
 });
 

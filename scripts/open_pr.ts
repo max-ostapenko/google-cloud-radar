@@ -6,6 +6,7 @@
  */
 
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import process from 'node:process';
 
@@ -185,6 +186,15 @@ export function mergePr(prNumber: string, githubToken?: string): void {
 
 export const updatePr = mergePr;
 
+export function writeGithubOutput(
+  key: string,
+  value: string,
+  outputPath: string | undefined = process.env.GITHUB_OUTPUT
+): void {
+  if (!outputPath) return;
+  fs.appendFileSync(outputPath, `${key}=${value}\n`, 'utf-8');
+}
+
 export function main(): void {
   if (hasChanges()) {
     console.log('Git changes detected. Opening pull request ...');
@@ -198,9 +208,11 @@ export function main(): void {
     pushChanges(branch);
     const prNumber = createPr(branch);
     mergePr(prNumber, githubToken);
+    writeGithubOutput('pr_merged', 'true');
     console.log('Complete.');
   } else {
     console.log('No git changes. Bailing.');
+    writeGithubOutput('pr_merged', 'false');
   }
 }
 
