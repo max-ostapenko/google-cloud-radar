@@ -456,28 +456,43 @@ export interface UserAlertPreferences {
   watchedServices: string[];
 }
 
-/**
- * Get user alert preferences from Firestore with local storage cache
- */
-export async function getUserAlertPreferences(user: User | any): Promise<UserAlertPreferences> {
-  const defaultPrefs: UserAlertPreferences = {
+export interface LoadedUserAlertPreferences {
+  prefs: UserAlertPreferences;
+  exists: boolean;
+}
+
+function buildDefaultAlertPreferences(user: User | any): UserAlertPreferences {
+  return {
     email: user?.email || '',
     breakingAlerts: true,
     weeklyDigest: true,
     allServices: true,
     watchedServices: [],
   };
+}
 
-  if (!user?.uid) return defaultPrefs;
+/**
+ * Load user alert preferences along with whether a persisted record already exists.
+ * Checks Firestore first in production so state stays fresh across devices/sessions.
+ */
+export async function loadUserAlertPreferences(user: User | any): Promise<LoadedUserAlertPreferences> {
+  const defaultPrefs = buildDefaultAlertPreferences(user);
+  if (!user?.uid) {
+    return { prefs: defaultPrefs, exists: false };
+  }
 
   const storageKey = `gcp_radar_alert_prefs_${user.uid}`;
-  try {
-    const cached = localStorage.getItem(storageKey);
-    if (cached) return JSON.parse(cached);
-  } catch {}
+  const readCached = (): UserAlertPreferences | null => {
+    try {
+      const cached = localStorage.getItem(storageKey);
+      if (cached) return JSON.parse(cached);
+    } catch {}
+    return null;
+  };
 
   if (isLocalEnvironment()) {
-    return defaultPrefs;
+    const cached = readCached();
+    return cached ? { prefs: cached, exists: true } : { prefs: defaultPrefs, exists: false };
   }
 
   try {
@@ -492,18 +507,34 @@ export async function getUserAlertPreferences(user: User | any): Promise<UserAle
         breakingAlerts: data.breakingAlerts !== undefined ? data.breakingAlerts : true,
         weeklyDigest: data.weeklyDigest !== undefined ? data.weeklyDigest : true,
         allServices: data.allServices !== undefined ? data.allServices : true,
-        watchedServices: data.watchedServices || [],
+        watchedServices: Array.isArray(data.watchedServices) ? data.watchedServices : [],
       };
       try {
         localStorage.setItem(storageKey, JSON.stringify(prefs));
       } catch {}
-      return prefs;
+      return { prefs, exists: true };
     }
+
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {}
+    return { prefs: defaultPrefs, exists: false };
   } catch (err) {
     console.warn('Failed to fetch user alert preferences:', err);
+    const cached = readCached();
+    if (cached) {
+      return { prefs: cached, exists: true };
+    }
+    return { prefs: defaultPrefs, exists: false };
   }
+}
 
-  return defaultPrefs;
+/**
+ * Get user alert preferences from Firestore with local storage fallback
+ */
+export async function getUserAlertPreferences(user: User | any): Promise<UserAlertPreferences> {
+  const { prefs } = await loadUserAlertPreferences(user);
+  return prefs;
 }
 
 /**
@@ -513,48 +544,51 @@ export async function saveUserAlertPreferences(
   user: User | any,
   prefs: Partial<UserAlertPreferences>
 ): Promise<UserAlertPreferences> {
+  const defaultPrefs = buildDefaultAlertPreferences(user);
+  const storageKey = user?.uid ? `gcp_radar_alert_prefs_${user.uid}` : '';
+  let existingPrefs: Partial<UserAlertPreferences> = {};
+  if (storageKey) {
+    try {
+      const cached = localStorage.getItem(storageKey);
+      if (cached) existingPrefs = JSON.parse(cached);
+    } catch {}
+  }
+
   const fullPrefs: UserAlertPreferences = {
-    email: user?.email || '',
-    breakingAlerts: prefs.breakingAlerts !== undefined ? prefs.breakingAlerts : true,
-    weeklyDigest: prefs.weeklyDigest !== undefined ? prefs.weeklyDigest : true,
-    allServices: prefs.allServices !== undefined ? prefs.allServices : true,
-    watchedServices: prefs.watchedServices || [],
+    email: prefs.email ?? existingPrefs.email ?? defaultPrefs.email,
+    breakingAlerts: prefs.breakingAlerts ?? existingPrefs.breakingAlerts ?? defaultPrefs.breakingAlerts,
+    weeklyDigest: prefs.weeklyDigest ?? existingPrefs.weeklyDigest ?? defaultPrefs.weeklyDigest,
+    allServices: prefs.allServices ?? existingPrefs.allServices ?? defaultPrefs.allServices,
+    watchedServices: prefs.watchedServices ?? existingPrefs.watchedServices ?? defaultPrefs.watchedServices,
   };
 
   if (!user?.uid) return fullPrefs;
 
-  const storageKey = `gcp_radar_alert_prefs_${user.uid}`;
+  if (!isLocalEnvironment()) {
+    const dbInstance = await getFirebaseDb();
+    const { doc, setDoc, serverTimestamp } = await import('firebase/firestore');
+    const docRef = doc(dbInstance, 'users', user.uid);
+    const firestorePatch: Record<string, any> = {
+      uid: user.uid,
+      email: (user.email || '').slice(0, 120),
+      displayName: (user.displayName || '').slice(0, 100),
+      photoURL: (user.photoURL || '').slice(0, 500),
+      updated_at: serverTimestamp(),
+    };
+    if (prefs.breakingAlerts !== undefined) firestorePatch.breakingAlerts = prefs.breakingAlerts;
+    if (prefs.weeklyDigest !== undefined) firestorePatch.weeklyDigest = prefs.weeklyDigest;
+    if (prefs.allServices !== undefined) firestorePatch.allServices = prefs.allServices;
+    if (prefs.watchedServices !== undefined) {
+      firestorePatch.watchedServices = prefs.watchedServices.slice(0, 100);
+    }
+
+    await setDoc(docRef, firestorePatch, { merge: true });
+  }
+
   try {
     localStorage.setItem(storageKey, JSON.stringify(fullPrefs));
     window.dispatchEvent(new CustomEvent('radar_alert_prefs_update', { detail: fullPrefs }));
   } catch {}
-
-  if (isLocalEnvironment()) {
-    return fullPrefs;
-  }
-
-  try {
-    const dbInstance = await getFirebaseDb();
-    const { doc, setDoc, serverTimestamp } = await import('firebase/firestore');
-    const docRef = doc(dbInstance, 'users', user.uid);
-    await setDoc(
-      docRef,
-      {
-        uid: user.uid,
-        email: (user.email || '').slice(0, 120),
-        displayName: (user.displayName || '').slice(0, 100),
-        photoURL: (user.photoURL || '').slice(0, 500),
-        breakingAlerts: fullPrefs.breakingAlerts,
-        weeklyDigest: fullPrefs.weeklyDigest,
-        allServices: fullPrefs.allServices,
-        watchedServices: (fullPrefs.watchedServices || []).slice(0, 100),
-        updated_at: serverTimestamp(),
-      },
-      { merge: true }
-    );
-  } catch (err) {
-    console.warn('Failed to sync alert preferences to Firestore:', err);
-  }
 
   return fullPrefs;
 }

@@ -1,0 +1,73 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { JSDOM } from 'jsdom';
+import {
+  loadUserAlertPreferences,
+  saveUserAlertPreferences,
+} from '../web/src/lib/firebase.ts';
+
+describe('Alert preferences & unsubscribe safety', () => {
+  let originalWindow: any;
+  let originalLocalStorage: any;
+
+  beforeEach(() => {
+    originalWindow = (globalThis as any).window;
+    originalLocalStorage = (globalThis as any).localStorage;
+    const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+      url: 'http://localhost:4321/',
+    });
+    (globalThis as any).window = dom.window;
+    (globalThis as any).localStorage = dom.window.localStorage;
+    (globalThis as any).CustomEvent = dom.window.CustomEvent;
+  });
+
+  afterEach(() => {
+    (globalThis as any).window = originalWindow;
+    (globalThis as any).localStorage = originalLocalStorage;
+  });
+
+  it('preserves existing watchedServices and allServices on partial updates', async () => {
+    const user = { uid: 'user-123', email: 'dev@example.com' };
+
+    const initial = await loadUserAlertPreferences(user);
+    expect(initial.exists).toBe(false);
+    expect(initial.prefs.breakingAlerts).toBe(true);
+
+    await saveUserAlertPreferences(user, {
+      breakingAlerts: true,
+      weeklyDigest: true,
+      allServices: false,
+      watchedServices: ['bigquery', 'aiplatform'],
+    });
+
+    const afterDisable = await saveUserAlertPreferences(user, {
+      breakingAlerts: false,
+      weeklyDigest: false,
+    });
+
+    expect(afterDisable.breakingAlerts).toBe(false);
+    expect(afterDisable.weeklyDigest).toBe(false);
+    expect(afterDisable.allServices).toBe(false);
+    expect(afterDisable.watchedServices).toEqual(['bigquery', 'aiplatform']);
+
+    const reloaded = await loadUserAlertPreferences(user);
+    expect(reloaded.exists).toBe(true);
+    expect(reloaded.prefs).toEqual(afterDisable);
+  });
+
+  it('handles unsubscribe=true and preserves existing user prefs on sign-in in AlertsModal.astro', () => {
+    const modalPath = path.resolve(
+      import.meta.dirname,
+      '../web/src/components/AlertsModal.astro'
+    );
+    const source = fs.readFileSync(modalPath, 'utf-8');
+
+    expect(source).toContain('id="alertsStatusBanner"');
+    expect(source).toContain("urlParams.get('unsubscribe') === 'true'");
+    expect(source).toContain('performUnsubscribe');
+    expect(source).toContain('loadUserAlertPreferences(user)');
+    expect(source).toContain('if (!exists)');
+    expect(source).toContain("backdrop.dataset.initialized === 'true'");
+  });
+});

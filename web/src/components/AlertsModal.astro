@@ -38,6 +38,8 @@ const sortedServices = [...services].sort((a, b) => {
       </button>
     </div>
 
+    <div id="alertsStatusBanner" class="alerts-status-banner" style="display: none;" role="status" aria-live="polite"></div>
+
     <!-- State 1: Unauthenticated View (Google Sign-In CTA) -->
     <div id="alertsAuthLoggedOut" class="alerts-logged-out-state">
       <div class="benefits-card">
@@ -171,10 +173,15 @@ const sortedServices = [...services].sort((a, b) => {
 
   function initAlertsModal() {
     const backdrop = document.getElementById('alertsModalBackdrop');
+    if (!backdrop || backdrop.dataset.initialized === 'true') return;
+    backdrop.dataset.initialized = 'true';
+
     const closeBtn = document.getElementById('closeAlertsModalBtn');
+    const statusBanner = document.getElementById('alertsStatusBanner');
     const loggedOutSection = document.getElementById('alertsAuthLoggedOut');
     const loggedInSection = document.getElementById('alertsAuthLoggedIn');
     const googleSignInBtn = document.getElementById('alertsGoogleSignInBtn');
+    const googleSignInLabel = googleSignInBtn?.querySelector('span');
 
     const userAvatar = document.getElementById('alertsUserAvatar') as HTMLImageElement;
     const userName = document.getElementById('alertsUserName');
@@ -192,6 +199,44 @@ const sortedServices = [...services].sort((a, b) => {
     const turnOffBtn = document.getElementById('turnOffAlertsBtn');
 
     let currentUser: any = null;
+    const urlParams = new URLSearchParams(window.location.search);
+    let pendingUnsubscribe =
+      urlParams.get('action') === 'alerts' && urlParams.get('unsubscribe') === 'true';
+
+    function showBanner(message: string, variant: 'info' | 'success' | 'error') {
+      if (!statusBanner) return;
+      statusBanner.textContent = message;
+      statusBanner.className = `alerts-status-banner is-${variant}`;
+      statusBanner.style.display = 'block';
+    }
+
+    function clearBanner() {
+      if (!statusBanner) return;
+      statusBanner.textContent = '';
+      statusBanner.style.display = 'none';
+    }
+
+    function clearUnsubscribeQueryParam() {
+      try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.delete('unsubscribe');
+        nextUrl.searchParams.delete('email');
+        window.history.replaceState({}, '', nextUrl.toString());
+      } catch {}
+    }
+
+    async function performUnsubscribe(user: any) {
+      const { saveUserAlertPreferences } = await import('../lib/firebase');
+      await saveUserAlertPreferences(user, {
+        breakingAlerts: false,
+        weeklyDigest: false,
+      });
+      if (prefBreaking) prefBreaking.checked = false;
+      if (prefWeekly) prefWeekly.checked = false;
+      pendingUnsubscribe = false;
+      clearUnsubscribeQueryParam();
+      showBanner('You have been unsubscribed from all email alerts.', 'success');
+    }
 
     let firebaseAuthSubscribed = false;
     async function ensureFirebaseAuth() {
@@ -227,7 +272,6 @@ const sortedServices = [...services].sort((a, b) => {
     window.addEventListener('open_alerts_modal', openModal);
 
     // Auto-open modal if deep-linked via email (?action=alerts or ?modal=alerts)
-    const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('action') === 'alerts' || urlParams.get('modal') === 'alerts') {
       openModal();
     }
@@ -245,6 +289,20 @@ const sortedServices = [...services].sort((a, b) => {
       if (!user) {
         if (loggedOutSection) loggedOutSection.style.display = 'block';
         if (loggedInSection) loggedInSection.style.display = 'none';
+        if (pendingUnsubscribe) {
+          showBanner(
+            'Sign in with your Google account to confirm unsubscribing from all Google Cloud Radar email alerts.',
+            'info'
+          );
+          if (googleSignInLabel) {
+            googleSignInLabel.textContent = 'Sign in with Google to Unsubscribe';
+          }
+        } else {
+          clearBanner();
+          if (googleSignInLabel) {
+            googleSignInLabel.textContent = 'Sign in with Google to Enable Alerts';
+          }
+        }
         return;
       }
 
@@ -272,23 +330,45 @@ const sortedServices = [...services].sort((a, b) => {
       serviceCheckboxes.forEach((cb) => {
         cb.checked = watchedSet.has(cb.value);
       });
+
+      if (pendingUnsubscribe) {
+        try {
+          await performUnsubscribe(user);
+        } catch (err) {
+          console.error('Failed to unsubscribe', err);
+          showBanner('Could not update your unsubscribe preference. Please try again.', 'error');
+        }
+      }
     }
 
     googleSignInBtn?.addEventListener('click', async () => {
       try {
-        const { signInWithGoogle, saveUserAlertPreferences } = await import('../lib/firebase');
+        const {
+          signInWithGoogle,
+          loadUserAlertPreferences,
+          saveUserAlertPreferences,
+        } = await import('../lib/firebase');
         const user = await signInWithGoogle();
         if (user) {
+          if (pendingUnsubscribe) {
+            await performUnsubscribe(user);
+          } else {
+            const { exists } = await loadUserAlertPreferences(user);
+            if (!exists) {
+              // Auto-save default alert subscription only for brand-new users
+              await saveUserAlertPreferences(user, {
+                breakingAlerts: true,
+                weeklyDigest: true,
+                allServices: true,
+                watchedServices: [],
+              });
+            }
+          }
           await syncUserPrefs(user);
-          // Auto-save default alert subscription on first login
-          await saveUserAlertPreferences(user, {
-            breakingAlerts: true,
-            weeklyDigest: true,
-            allServices: true,
-          });
         }
       } catch (err) {
         console.error('Failed to sign in', err);
+        showBanner('Sign-in or preference sync failed. Please try again.', 'error');
       }
     });
 
@@ -310,6 +390,7 @@ const sortedServices = [...services].sort((a, b) => {
       try {
         const { saveUserAlertPreferences } = await import('../lib/firebase');
         await saveUserAlertPreferences(currentUser, updatedPrefs);
+        clearBanner();
         if (saveBtnText) saveBtnText.textContent = 'Preferences Saved!';
         setTimeout(() => {
           if (saveBtnText) saveBtnText.textContent = 'Save Preferences';
@@ -318,23 +399,30 @@ const sortedServices = [...services].sort((a, b) => {
       } catch (err) {
         console.error('Save failed', err);
         if (saveBtnText) saveBtnText.textContent = 'Save Failed. Retry';
+        showBanner('Failed to save preferences. Please try again.', 'error');
       }
     });
 
     turnOffBtn?.addEventListener('click', async () => {
       if (!currentUser) return;
-      if (prefBreaking) prefBreaking.checked = false;
-      if (prefWeekly) prefWeekly.checked = false;
-      const { saveUserAlertPreferences } = await import('../lib/firebase');
-      await saveUserAlertPreferences(currentUser, {
-        breakingAlerts: false,
-        weeklyDigest: false,
-      });
-      if (saveBtnText) saveBtnText.textContent = 'Alerts Disabled';
-      setTimeout(() => {
-        if (saveBtnText) saveBtnText.textContent = 'Save Preferences';
-        closeModal();
-      }, 1000);
+      try {
+        const { saveUserAlertPreferences } = await import('../lib/firebase');
+        await saveUserAlertPreferences(currentUser, {
+          breakingAlerts: false,
+          weeklyDigest: false,
+        });
+        if (prefBreaking) prefBreaking.checked = false;
+        if (prefWeekly) prefWeekly.checked = false;
+        showBanner('All email alerts have been disabled.', 'success');
+        if (saveBtnText) saveBtnText.textContent = 'Alerts Disabled';
+        setTimeout(() => {
+          if (saveBtnText) saveBtnText.textContent = 'Save Preferences';
+          closeModal();
+        }, 1000);
+      } catch (err) {
+        console.error('Failed to disable alerts', err);
+        showBanner('Failed to disable alerts. Please try again.', 'error');
+      }
     });
   }
 
@@ -425,6 +513,32 @@ const sortedServices = [...services].sort((a, b) => {
 
   .close-modal-btn:hover {
     color: var(--text-primary);
+  }
+
+  .alerts-status-banner {
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    font-size: 12.5px;
+    line-height: 1.45;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface-hover);
+    color: var(--text-primary);
+  }
+
+  .alerts-status-banner.is-info {
+    border-color: var(--google-blue-border);
+    background-color: var(--google-blue-subtle);
+  }
+
+  .alerts-status-banner.is-success {
+    border-color: rgba(52, 168, 83, 0.35);
+    background-color: rgba(52, 168, 83, 0.12);
+  }
+
+  .alerts-status-banner.is-error {
+    border-color: rgba(234, 67, 53, 0.4);
+    background-color: rgba(234, 67, 53, 0.12);
+    color: var(--google-red);
   }
 
   /* Logged Out View */

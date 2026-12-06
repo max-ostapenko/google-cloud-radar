@@ -234,4 +234,23 @@ describe('dispatch_weekly_digest', () => {
       await hasWeeklyDigestBeenSent(mockFirestore, id2, 'user_name@example.com', legacyId)
     ).toBe(false);
   });
+
+  it('includes visible Unsubscribe link in weekly digest HTML footer', () => {
+    const html = renderWeeklyDigestHtml(
+      [
+        {
+          slug: '2026-12-06-bigquery-v2',
+          service: 'BigQuery',
+          api: 'bigquery.v2',
+          title: 'BigQuery update',
+          summary: 'Summary text',
+          impact: 'low',
+          breaking: false,
+        },
+      ],
+      'Week of December 6, 2026'
+    );
+    expect(html).toContain('https://google-cloud-radar.com/?action=alerts&amp;unsubscribe=true');
+    expect(html).toContain('Unsubscribe');
+  });
 });
