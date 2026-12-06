@@ -50,7 +50,7 @@ describe('dispatch_email_alerts', () => {
       'https://google-cloud-radar.com/changes/2026-12-04-youtube#version=v3'
     );
     expect(buildCanonicalChangeUrl({ slug: '2026-12-06-aiplatform-v1beta1-2' })).toBe(
-      'https://google-cloud-radar.com/changes/2026-12-06-aiplatform#version=v1beta1'
+      'https://google-cloud-radar.com/changes/2026-12-06-aiplatform-2#version=v1beta1'
     );
     expect(buildCanonicalChangeUrl({ slug: '2026-08-25-admin-directory_v1' })).toBe(
       'https://google-cloud-radar.com/changes/2026-08-25-admin-directory#version=v1'

@@ -229,11 +229,10 @@ export function buildCanonicalChangeUrl(change: {
   if (!rawSlug) {
     return 'https://google-cloud-radar.com';
   }
-  const withoutCollision = rawSlug.replace(/-\d+$/, '');
-  const versionMatch = withoutCollision.match(/[-_](v[0-9]+[a-z0-9]*|alpha|beta)$/i);
-  if (versionMatch && versionMatch.index !== undefined && versionMatch.index > 0) {
-    const groupedSlug = withoutCollision.slice(0, versionMatch.index);
-    const version = versionMatch[1];
+  const versionMatch = rawSlug.match(/^(.+?)[-_](v[0-9]+[a-z0-9]*|alpha|beta)(-[0-9]+)?$/i);
+  if (versionMatch) {
+    const groupedSlug = `${versionMatch[1]}${versionMatch[3] || ''}`;
+    const version = versionMatch[2];
     return `https://google-cloud-radar.com/changes/${encodeURIComponent(groupedSlug)}#version=${encodeURIComponent(version)}`;
   }
   return `https://google-cloud-radar.com/changes/${encodeURIComponent(rawSlug)}`;
