@@ -94,13 +94,8 @@
     "title": "Dataplex Introduces EntryLinkType Management & Breaking Schema Changes",
     "summary": "Dataplex now offers comprehensive management for `EntryLinkType` resources, allowing you to define and list relationships between data entries. Be aware of breaking changes as several properties within the new `GoogleCloudDataplexV1EntryLinkType` schema are now explicitly read-only.",
     "impact": "high",
-    "breaking": true,
-    "breaking_reasons": [
-      "Property 'createTime' in schema 'GoogleCloudDataplexV1EntryLinkType' was made read-only / immutable",
-      "Property 'name' in schema 'GoogleCloudDataplexV1EntryLinkType' was made read-only / immutable",
-      "Property 'uid' in schema 'GoogleCloudDataplexV1EntryLinkType' was made read-only / immutable",
-      "Property 'updateTime' in schema 'GoogleCloudDataplexV1EntryLinkType' was made read-only / immutable"
-    ],
+    "breaking": false,
+    "breaking_reasons": [],
     "interesting_score": 9,
     "tags": [
       "Dataplex",
@@ -1449,12 +1444,8 @@
     "title": "Breaking Changes & New One-Way Synonyms, Query Enhancement",
     "summary": "This update introduces breaking changes by making several project and search response fields read-only. It also adds new capabilities including one-way synonym controls, query knowledge enhancement for search, and an `authProvider` for custom data connectors.",
     "impact": "high",
-    "breaking": true,
-    "breaking_reasons": [
-      "Property 'ownerDirectoryCustomerId' in schema 'GoogleCloudDiscoveryengineV1alphaProject' was made read-only / immutable",
-      "Property 'ownerOrganizationId' in schema 'GoogleCloudDiscoveryengineV1alphaProject' was made read-only / immutable",
-      "Property 'queryKnowledgeEnhanced' in schema 'GoogleCloudDiscoveryengineV1betaSearchResponse' was made read-only / immutable"
-    ],
+    "breaking": false,
+    "breaking_reasons": [],
     "interesting_score": 9,
     "tags": [
       "breaking-change",
@@ -1544,13 +1535,8 @@
     "title": "Discovery Engine: One-Way Synonyms, Query Enhancement, and Read-Only Field Enforcement",
     "summary": "Discovery Engine introduces powerful new features for search relevance, including one-way synonyms and query knowledge enhancement. However, this update also enforces read-only status on several properties, requiring developers to adjust their code to prevent write failures.",
     "impact": "medium",
-    "breaking": true,
-    "breaking_reasons": [
-      "Property 'ownerDirectoryCustomerId' in schema 'GoogleCloudDiscoveryengineV1alphaProject' was made read-only / immutable",
-      "Property 'ownerOrganizationId' in schema 'GoogleCloudDiscoveryengineV1alphaProject' was made read-only / immutable",
-      "Property 'queryKnowledgeEnhanced' in schema 'GoogleCloudDiscoveryengineV1alphaSearchResponse' was made read-only / immutable",
-      "Property 'webUri' in schema 'GoogleCloudNotebooklmV1alphaNotebook' was made read-only / immutable"
-    ],
+    "breaking": false,
+    "breaking_reasons": [],
     "interesting_score": 8,
     "tags": [
       "search",
@@ -1644,12 +1630,8 @@
     "title": "Discovery Engine: New Query Enhancements, One-Way Synonyms, and Breaking Read-Only Field Changes",
     "summary": "Discovery Engine introduces new capabilities for query knowledge enhancement, one-way synonym controls, and user information in answer queries. However, several fields, including `queryKnowledgeEnhanced` in search responses and project owner IDs, are now read-only, requiring code updates.",
     "impact": "medium",
-    "breaking": true,
-    "breaking_reasons": [
-      "Property 'queryKnowledgeEnhanced' in schema 'GoogleCloudDiscoveryengineV1SearchResponse' was made read-only / immutable",
-      "Property 'ownerDirectoryCustomerId' in schema 'GoogleCloudDiscoveryengineV1alphaProject' was made read-only / immutable",
-      "Property 'ownerOrganizationId' in schema 'GoogleCloudDiscoveryengineV1alphaProject' was made read-only / immutable"
-    ],
+    "breaking": false,
+    "breaking_reasons": [],
     "interesting_score": 8,
     "tags": [
       "AI",
@@ -3303,10 +3285,8 @@
     "title": "Dataflow: Job.autoVmSelectionEnabled is Read-Only; New Job Filter Added",
     "summary": "The `autoVmSelectionEnabled` field in the Dataflow `Job` schema is now read-only, making any attempts to set it a breaking change. Additionally, a new `filterExpression` parameter has been added to job listing methods, though it's not yet functional.",
     "impact": "high",
-    "breaking": true,
-    "breaking_reasons": [
-      "Property 'autoVmSelectionEnabled' in schema 'Job' was made read-only / immutable"
-    ],
+    "breaking": false,
+    "breaking_reasons": [],
     "interesting_score": 8,
     "tags": [
       "breaking-change",
@@ -3344,14 +3324,8 @@
     "title": "Vertex AI: Memory Banks, Agent Search, and Task Steering",
     "summary": "Vertex AI v1beta1 introduces a powerful new `MemoryBanks` resource for managing persistent agent memory, alongside new methods for searching agents and steering active tasks. This update also includes breaking changes, making several properties read-only, which may require code adjustments.",
     "impact": "high",
-    "breaking": true,
-    "breaking_reasons": [
-      "Property 'regionalEnableModelResponses' in schema 'GoogleCloudAiplatformV1beta1EnableModelResponse' was made read-only / immutable",
-      "Property 'createTime' in schema 'GoogleCloudAiplatformV1beta1MemoryBank' was made read-only / immutable",
-      "Property 'updateTime' in schema 'GoogleCloudAiplatformV1beta1MemoryBank' was made read-only / immutable",
-      "Property 'enablementState' in schema 'GoogleCloudAiplatformV1beta1RegionalEnableModelResponse' was made read-only / immutable",
-      "Property 'publisherEndpoint' in schema 'GoogleCloudAiplatformV1beta1RegionalEnableModelResponse' was made read-only / immutable"
-    ],
+    "breaking": false,
+    "breaking_reasons": [],
     "interesting_score": 9,
     "tags": [
       "AI",
@@ -4101,37 +4075,8 @@
     "title": "Vertex AI Agents: Anomaly Detection & Read-Only Properties",
     "summary": "Vertex AI introduces a new `AgentAnomalyDetectionScope` resource with full CRUD, alongside extensive new methods for monitoring and analyzing agent sessions and invocations. This release also includes significant breaking changes, making 28 properties across various agent-related schemas read-only.",
     "impact": "high",
-    "breaking": true,
-    "breaking_reasons": [
-      "Property 'state' in schema 'GoogleCloudAiplatformV1AgentAnomalyDetectionScope' was made read-only / immutable",
-      "Property 'location' in schema 'GoogleCloudAiplatformV1AgentResource' was made read-only / immutable",
-      "Property 'agentDisplayName' in schema 'GoogleCloudAiplatformV1AggregateAnalyzedSessionsResponseAgentAggregate' was made read-only / immutable",
-      "Property 'agentStatus' in schema 'GoogleCloudAiplatformV1AggregateAnalyzedSessionsResponseAgentAggregate' was made read-only / immutable",
-      "Property 'agentType' in schema 'GoogleCloudAiplatformV1AggregateAnalyzedSessionsResponseAgentAggregate' was made read-only / immutable",
-      "Property 'location' in schema 'GoogleCloudAiplatformV1AggregateAnalyzedSessionsResponseAgentAggregate' was made read-only / immutable",
-      "Property 'assessment' in schema 'GoogleCloudAiplatformV1AnalyzedInvocation' was made read-only / immutable",
-      "Property 'invocationId' in schema 'GoogleCloudAiplatformV1AnalyzedInvocation' was made read-only / immutable",
-      "Property 'invocationState' in schema 'GoogleCloudAiplatformV1AnalyzedInvocation' was made read-only / immutable",
-      "Property 'agentDisplayName' in schema 'GoogleCloudAiplatformV1AnalyzedSession' was made read-only / immutable",
-      "Property 'agentResourceName' in schema 'GoogleCloudAiplatformV1AnalyzedSession' was made read-only / immutable",
-      "Property 'agentState' in schema 'GoogleCloudAiplatformV1AnalyzedSession' was made read-only / immutable",
-      "Property 'agentType' in schema 'GoogleCloudAiplatformV1AnalyzedSession' was made read-only / immutable",
-      "Property 'assessment' in schema 'GoogleCloudAiplatformV1AnalyzedSession' was made read-only / immutable",
-      "Property 'createTime' in schema 'GoogleCloudAiplatformV1AnalyzedSession' was made read-only / immutable",
-      "Property 'latestAnalyzedTime' in schema 'GoogleCloudAiplatformV1AnalyzedSession' was made read-only / immutable",
-      "Property 'location' in schema 'GoogleCloudAiplatformV1AnalyzedSession' was made read-only / immutable",
-      "Property 'sessionId' in schema 'GoogleCloudAiplatformV1AnalyzedSession' was made read-only / immutable",
-      "Property 'sessionState' in schema 'GoogleCloudAiplatformV1AnalyzedSession' was made read-only / immutable",
-      "Property 'severities' in schema 'GoogleCloudAiplatformV1AnalyzedSession' was made read-only / immutable",
-      "Property 'userId' in schema 'GoogleCloudAiplatformV1AnalyzedSession' was made read-only / immutable",
-      "Property 'sessionsCount' in schema 'GoogleCloudAiplatformV1AnalyzedSessionSeveritySummary' was made read-only / immutable",
-      "Property 'anomalousAgentsCount' in schema 'GoogleCloudAiplatformV1ListAnalyzedSessionsResponseViewSummary' was made read-only / immutable",
-      "Property 'llmScannedSessionsCount' in schema 'GoogleCloudAiplatformV1ListAnalyzedSessionsResponseViewSummary' was made read-only / immutable",
-      "Property 'createTime' in schema 'GoogleCloudAiplatformV1MonitoredAgent' was made read-only / immutable",
-      "Property 'state' in schema 'GoogleCloudAiplatformV1MonitoredAgent' was made read-only / immutable",
-      "Property 'statusMessage' in schema 'GoogleCloudAiplatformV1MonitoredAgent' was made read-only / immutable",
-      "Property 'updateTime' in schema 'GoogleCloudAiplatformV1MonitoredAgent' was made read-only / immutable"
-    ],
+    "breaking": false,
+    "breaking_reasons": [],
     "interesting_score": 9,
     "tags": [
       "Vertex AI",

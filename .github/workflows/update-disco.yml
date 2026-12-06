@@ -12,6 +12,8 @@ jobs:
   update-discoveries:
     if: ${{ github.repository == 'max-ostapenko/google-cloud-radar' }}
     runs-on: ubuntu-latest
+    outputs:
+      pr_merged: ${{ steps.pr_open.outputs.pr_merged }}
     permissions:
       contents: write # push feed commits
       pull-requests: write # create/update PRs via gh
@@ -52,5 +54,16 @@ jobs:
             release-notes-archive-
 
       - name: Update discoveries, extract diffs, correlate releases, and open PR
+        id: pr_open
         run: |
           npm run update:disco && npm run diff:feed && npm run correlate && npm run pr:open
+
+  deploy:
+    name: Deploy Site & Dispatch Alerts
+    needs: update-discoveries
+    if: ${{ needs.update-discoveries.outputs.pr_merged == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-web.yml
+    secrets: inherit

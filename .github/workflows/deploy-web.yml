@@ -12,6 +12,11 @@ on:
       - "package-lock.json"
       - ".github/workflows/deploy-web.yml"
   workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -31,6 +36,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: main
 
       - name: Authenticate to Google Cloud (ADC)
         uses: google-github-actions/auth@v3
