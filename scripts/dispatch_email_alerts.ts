@@ -220,13 +220,31 @@ export function formatAlertSubject(changes: Array<Record<string, any>>): string 
   return `⚠️ [Breaking Alert] ${changes.length} breaking changes detected (${servicesStr})`;
 }
 
+export function buildCanonicalChangeUrl(change: {
+  slug?: string;
+  id?: string;
+  api?: string;
+}): string {
+  const rawSlug = String(change.slug || change.id || '').trim();
+  if (!rawSlug) {
+    return 'https://google-cloud-radar.com';
+  }
+  const withoutCollision = rawSlug.replace(/-\d+$/, '');
+  const versionMatch = withoutCollision.match(/[-_](v[0-9]+[a-z0-9]*|alpha|beta)$/i);
+  if (versionMatch && versionMatch.index !== undefined && versionMatch.index > 0) {
+    const groupedSlug = withoutCollision.slice(0, versionMatch.index);
+    const version = versionMatch[1];
+    return `https://google-cloud-radar.com/changes/${encodeURIComponent(groupedSlug)}#version=${encodeURIComponent(version)}`;
+  }
+  return `https://google-cloud-radar.com/changes/${encodeURIComponent(rawSlug)}`;
+}
+
 export function renderChangeCardHtml(change: Record<string, any>, isSingle = true): string {
   const rawService = change.service || change.service_name || 'Google Cloud Service';
   const rawTitle = change.title || `${rawService} Breaking Change Detected`;
   const rawSummary = change.summary || '';
   const rawApi = change.api || '';
   const rawDate = change.date || new Date().toISOString().slice(0, 10);
-  const rawSlug = String(change.slug || change.id || '');
   const extractedMethods: string[] = Array.isArray(change.extracted_methods)
     ? change.extracted_methods
     : [];
@@ -237,7 +255,7 @@ export function renderChangeCardHtml(change: Record<string, any>, isSingle = tru
   const summary = escapeHtml(String(rawSummary));
   const api = escapeHtml(String(rawApi));
   const dateStr = escapeHtml(String(rawDate));
-  const diffUrl = `https://google-cloud-radar.com/changes/${encodeURIComponent(rawSlug)}`;
+  const diffUrl = buildCanonicalChangeUrl(change);
 
   let methodsHtml = '';
   if (extractedMethods.length > 0) {
@@ -392,8 +410,7 @@ export function renderBreakingChangesEmailText(changes: Array<Record<string, any
     const rawSummary = c.summary || '';
     const rawApi = c.api || '';
     const rawDate = c.date || new Date().toISOString().slice(0, 10);
-    const rawSlug = String(c.slug || c.id || '');
-    const diffUrl = `https://google-cloud-radar.com/changes/${encodeURIComponent(rawSlug)}`;
+    const diffUrl = buildCanonicalChangeUrl(c);
     const extractedMethods: string[] = Array.isArray(c.extracted_methods) ? c.extracted_methods : [];
 
     lines.push(`* [${rawService}] ${rawTitle}`);

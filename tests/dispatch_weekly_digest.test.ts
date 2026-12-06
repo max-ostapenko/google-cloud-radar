@@ -49,7 +49,7 @@ describe('dispatch_weekly_digest', () => {
     expect(html).toContain('Vertex AI');
     expect(html).toContain('BigQuery');
     expect(html).toContain(
-      'https://google-cloud-radar.com/changes/2026-08-30-aiplatform-v1beta1'
+      'https://google-cloud-radar.com/changes/2026-08-30-aiplatform#version=v1beta1'
     );
     expect(html).toContain('https://google-cloud-radar.com/?action=alerts');
     expect(html).not.toContain('Showing 12 of');
@@ -99,7 +99,7 @@ describe('dispatch_weekly_digest', () => {
     expect(text).toContain('* [Vertex AI] Vertex AI: Breaking Changes & Agent IAM Controls');
     expect(text).toContain('RECENT API ADDITIONS & EVOLUTIONS:');
     expect(text).toContain('* [BigQuery] BigQuery adds fine-grained reservation parameters');
-    expect(text).toContain('https://google-cloud-radar.com/changes/2026-08-30-aiplatform-v1beta1');
+    expect(text).toContain('https://google-cloud-radar.com/changes/2026-08-30-aiplatform#version=v1beta1');
     expect(text).toContain('https://google-cloud-radar.com/?action=alerts');
   });
 
@@ -252,5 +252,6 @@ describe('dispatch_weekly_digest', () => {
     );
     expect(html).toContain('https://google-cloud-radar.com/?action=alerts&amp;unsubscribe=true');
     expect(html).toContain('Unsubscribe');
+    expect(html).toContain('https://google-cloud-radar.com/changes/2026-12-06-bigquery#version=v2');
   });
 });

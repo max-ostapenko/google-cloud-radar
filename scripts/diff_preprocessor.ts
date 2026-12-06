@@ -354,6 +354,19 @@ export function prioritizeDiffPaths(paths: string[]): string[] {
   });
 }
 
+export function buildPrefixIndex(flat: Record<string, any>): Set<string> {
+  const prefixes = new Set<string>();
+  for (const key of Object.keys(flat)) {
+    prefixes.add(key);
+    let idx = key.indexOf('.');
+    while (idx !== -1) {
+      prefixes.add(key.slice(0, idx));
+      idx = key.indexOf('.', idx + 1);
+    }
+  }
+  return prefixes;
+}
+
 export function detectBreakingChanges(
   oldFlat: Record<string, any>,
   newFlat: Record<string, any>,
@@ -362,6 +375,16 @@ export function detectBreakingChanges(
   modifiedPaths: string[]
 ): [boolean, string[]] {
   const reasons: string[] = [];
+  const reasonSet = new Set<string>();
+  const addReason = (reason: string) => {
+    if (!reasonSet.has(reason)) {
+      reasonSet.add(reason);
+      reasons.push(reason);
+    }
+  };
+
+  const oldPrefixes = buildPrefixIndex(oldFlat);
+  const newPrefixes = buildPrefixIndex(newFlat);
 
   // 1. Inspect Added Paths (New required parameters or readOnly constraints on existing resources)
   for (const p of addedPaths) {
@@ -378,56 +401,43 @@ export function detectBreakingChanges(
         const mIdx = parts.indexOf('methods');
         if (parts.length > mIdx + 1) {
           const methodPrefix = parts.slice(0, mIdx + 2).join('.');
-          isNewMethod = !Object.keys(oldFlat).some(
-            (k) => k === methodPrefix || k.startsWith(`${methodPrefix}.`)
-          );
+          isNewMethod = !oldPrefixes.has(methodPrefix);
         }
       }
       if (!isNewMethod) {
         const paramName = parts.length >= 2 ? parts[parts.length - 2] : 'parameter';
-        const reason = `Parameter '${paramName}' was changed to strictly required`;
-        if (!reasons.includes(reason)) reasons.push(reason);
+        addReason(`Parameter '${paramName}' was changed to strictly required`);
       }
     } else {
       const schemaProp = parseSchemaPropertyPath(parts);
       if (schemaProp && schemaProp.attrParts.length === 1) {
         const attr = schemaProp.attrParts[0];
         if (attr === 'readOnly' && (newVal === true || newVal === 'true')) {
-          const propExisted = Object.keys(oldFlat).some(
-            (k) => k === schemaProp.propPrefix || k.startsWith(`${schemaProp.propPrefix}.`)
-          );
-          if (propExisted) {
-            const reason = `Property '${schemaProp.propPath}' in schema '${schemaProp.schemaName}' was made read-only / immutable`;
-            if (!reasons.includes(reason)) reasons.push(reason);
+          if (oldPrefixes.has(schemaProp.propPrefix)) {
+            addReason(
+              `Property '${schemaProp.propPath}' in schema '${schemaProp.schemaName}' was made read-only / immutable`
+            );
           }
         } else if (attr === 'required' && (newVal === true || newVal === 'true')) {
           const schemaPrefix = `schemas.${schemaProp.schemaName}`;
-          const schemaExisted = Object.keys(oldFlat).some(
-            (k) => k === schemaPrefix || k.startsWith(`${schemaPrefix}.`)
-          );
-          if (schemaExisted) {
-            const reason = `Property '${schemaProp.propPath}' in schema '${schemaProp.schemaName}' was changed to strictly required`;
-            if (!reasons.includes(reason)) reasons.push(reason);
+          if (oldPrefixes.has(schemaPrefix)) {
+            addReason(
+              `Property '${schemaProp.propPath}' in schema '${schemaProp.schemaName}' was changed to strictly required`
+            );
           }
         } else if (attr === 'description') {
-          const propExisted = Object.keys(oldFlat).some(
-            (k) => k === schemaProp.propPrefix || k.startsWith(`${schemaProp.propPrefix}.`)
-          );
-          if (propExisted) {
+          if (oldPrefixes.has(schemaProp.propPrefix)) {
             for (const reason of detectAip203BreakingReasons(p, '', newVal)) {
-              if (!reasons.includes(reason)) reasons.push(reason);
+              addReason(reason);
             }
           }
         }
       } else {
         const paramProp = parseMethodParameterPath(parts);
         if (paramProp && paramProp.attr === 'description') {
-          const paramExisted = Object.keys(oldFlat).some(
-            (k) => k === paramProp.paramPrefix || k.startsWith(`${paramProp.paramPrefix}.`)
-          );
-          if (paramExisted) {
+          if (oldPrefixes.has(paramProp.paramPrefix)) {
             for (const reason of detectAip203BreakingReasons(p, '', newVal)) {
-              if (!reasons.includes(reason)) reasons.push(reason);
+              addReason(reason);
             }
           }
         }
@@ -476,9 +486,8 @@ export function detectBreakingChanges(
       if (parts.length > pIdx + 1) {
         const paramName = parts[pIdx + 1];
         const paramPrefix = parts.slice(0, pIdx + 2).join('.');
-        if (Object.keys(newFlat).some((k) => k === paramPrefix || k.startsWith(`${paramPrefix}.`))) {
-          const reason = `Default value for parameter '${paramName}' was removed`;
-          if (!reasons.includes(reason)) reasons.push(reason);
+        if (newPrefixes.has(paramPrefix)) {
+          addReason(`Default value for parameter '${paramName}' was removed`);
         }
       }
     }
@@ -487,9 +496,8 @@ export function detectBreakingChanges(
     if (parts[0] === 'schemas' && parts.length >= 2) {
       const schemaName = parts[1];
       const schemaPrefix = `schemas.${schemaName}`;
-      if (!Object.keys(newFlat).some((k) => k === schemaPrefix || k.startsWith(`${schemaPrefix}.`))) {
-        const reason = `Removed schema '${schemaName}'`;
-        if (!reasons.includes(reason)) reasons.push(reason);
+      if (!newPrefixes.has(schemaPrefix)) {
+        addReason(`Removed schema '${schemaName}'`);
         continue;
       }
     }
@@ -501,9 +509,8 @@ export function detectBreakingChanges(
         ? rest.slice(0, -'.description'.length)
         : rest;
       const scopePrefix = `auth.oauth2.scopes.${scopeUrl}`;
-      if (!Object.keys(newFlat).some((k) => k === scopePrefix || k.startsWith(`${scopePrefix}.`))) {
-        const reason = `Removed OAuth2 scope '${scopeUrl}'`;
-        if (!reasons.includes(reason)) reasons.push(reason);
+      if (!newPrefixes.has(scopePrefix)) {
+        addReason(`Removed OAuth2 scope '${scopeUrl}'`);
       }
     }
 
@@ -633,67 +640,77 @@ export function detectBreakingChanges(
   // Discovery JSON stores enum arrays as:
   //   methods.foo.parameters.bar.enum[0]   — method parameter
   //   schemas.MySchema.properties.baz.enum[0]  — schema property
-  // Both are breaking when existing values are removed.
+  // Only scan enum prefixes actually touched by removedPaths or modifiedPaths.
 
-  interface EnumTarget {
-    prefix: string;
-    name: string;
-    context: string;
-  }
-  const enumTargets: EnumTarget[] = [];
+  const touchedEnumTargets = new Map<string, { name: string; context: string }>();
+  const registerTouchedEnumPath = (k: string) => {
+    const enumMarkerIdx = k.indexOf('.enum[');
+    if (enumMarkerIdx === -1) return;
+    const prefix = k.slice(0, enumMarkerIdx);
+    if (touchedEnumTargets.has(prefix) || !newPrefixes.has(prefix)) return;
 
-  for (const k of Object.keys(oldFlat)) {
-    if (!k.includes('.enum[')) continue;
     const parts = k.split('.');
-
-    // Method parameter enum: ..parameters.<paramName>.enum[N]
     if (parts.includes('parameters') && !parts.includes('schemas')) {
       const pIdx = parts.indexOf('parameters');
       if (parts.length > pIdx + 1) {
-        const prefix = parts.slice(0, pIdx + 2).join('.');
-        const name = parts[pIdx + 1];
-        enumTargets.push({ prefix, name, context: 'parameter' });
+        touchedEnumTargets.set(prefix, {
+          name: parts[pIdx + 1],
+          context: 'parameter',
+        });
       }
-      continue;
+      return;
     }
 
-    // Schema property enum: schemas.<SchemaName>.properties.<propName>[.properties.<nested>].enum[N]
     const enumSchemaProp = parseSchemaPropertyPath(parts);
     if (enumSchemaProp) {
-      enumTargets.push({
-        prefix: enumSchemaProp.propPrefix,
+      touchedEnumTargets.set(prefix, {
         name: `${enumSchemaProp.propPath} (schema: ${enumSchemaProp.schemaName})`,
         context: 'schema property',
       });
     }
-  }
+  };
 
-  // Deduplicate by prefix (multiple enum[N] keys would add same prefix)
-  const seenPrefixes = new Set<string>();
-  for (const { prefix, name, context } of enumTargets) {
-    if (seenPrefixes.has(prefix)) continue;
-    seenPrefixes.add(prefix);
+  for (const p of removedPaths) registerTouchedEnumPath(p);
+  for (const p of modifiedPaths) registerTouchedEnumPath(p);
 
-    // Skip if the entire property/param was removed (covered by removal checks above)
-    if (!Object.keys(newFlat).some((k) => k === prefix || k.startsWith(`${prefix}.`))) {
-      continue;
+  if (touchedEnumTargets.size > 0) {
+    const oldEnumsByPrefix = new Map<string, Set<string>>();
+    const newEnumsByPrefix = new Map<string, Set<string>>();
+
+    for (const [k, v] of Object.entries(oldFlat)) {
+      const enumIdx = k.indexOf('.enum[');
+      if (enumIdx === -1) continue;
+      const prefix = k.slice(0, enumIdx);
+      if (!touchedEnumTargets.has(prefix)) continue;
+      let set = oldEnumsByPrefix.get(prefix);
+      if (!set) {
+        set = new Set<string>();
+        oldEnumsByPrefix.set(prefix, set);
+      }
+      set.add(String(v));
     }
 
-    const oldEnums = new Set(
-      Object.entries(oldFlat)
-        .filter(([k]) => k.startsWith(`${prefix}.enum[`))
-        .map(([, v]) => String(v))
-    );
-    const newEnums = new Set(
-      Object.entries(newFlat)
-        .filter(([k]) => k.startsWith(`${prefix}.enum[`))
-        .map(([, v]) => String(v))
-    );
+    for (const [k, v] of Object.entries(newFlat)) {
+      const enumIdx = k.indexOf('.enum[');
+      if (enumIdx === -1) continue;
+      const prefix = k.slice(0, enumIdx);
+      if (!touchedEnumTargets.has(prefix)) continue;
+      let set = newEnumsByPrefix.get(prefix);
+      if (!set) {
+        set = new Set<string>();
+        newEnumsByPrefix.set(prefix, set);
+      }
+      set.add(String(v));
+    }
 
-    const removedEnums = Array.from(oldEnums).filter((x) => !newEnums.has(x));
-    for (const val of removedEnums.sort()) {
-      const reason = `Removed enum value '${val}' from ${context} '${name}'`;
-      if (!reasons.includes(reason)) reasons.push(reason);
+    for (const [prefix, { name, context }] of touchedEnumTargets.entries()) {
+      const oldEnums = oldEnumsByPrefix.get(prefix);
+      if (!oldEnums) continue;
+      const newEnums = newEnumsByPrefix.get(prefix) || new Set<string>();
+      const removedEnums = Array.from(oldEnums).filter((x) => !newEnums.has(x));
+      for (const val of removedEnums.sort()) {
+        addReason(`Removed enum value '${val}' from ${context} '${name}'`);
+      }
     }
   }
 
