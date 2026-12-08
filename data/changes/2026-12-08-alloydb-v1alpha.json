@@ -1,0 +1,44 @@
+{
+  "id": "2026-12-08-alloydb-v1alpha",
+  "date": "2026-12-08",
+  "api": "alloydb.v1alpha",
+  "service": "AlloyDB",
+  "title": "AlloyDB: DNS Config Fields Now Output-Only, Endpoint Fields Required",
+  "summary": "AlloyDB introduces breaking changes to the `DNSConfig` and `Endpoint` schemas. `dnsName` and `dnsRecordType` in `DNSConfig` are now output-only, and `endpointType` and `targetInstances` in `Endpoint` are now required fields.",
+  "details": "Developers, be aware of significant breaking changes in the AlloyDB API. The `DNSConfig` schema's `dnsName` and `dnsRecordType` properties have been made output-only. Any attempts to set these fields in API requests will now result in errors. Additionally, the `Endpoint` schema now requires both `endpointType` and `targetInstances` to be provided when creating or updating endpoints. The `endpointType` field is also immutable, meaning it cannot be changed after an endpoint has been created. Ensure your API calls are updated to reflect these new requirements.",
+  "impact": "high",
+  "breaking": true,
+  "breaking_reasons": [
+    "Property 'dnsName' in schema 'DNSConfig' was made read-only / immutable",
+    "Property 'dnsRecordType' in schema 'DNSConfig' was made read-only / immutable",
+    "Property 'dnsName' in schema 'DNSConfig' became Output only (AIP-203)",
+    "Property 'dnsRecordType' in schema 'DNSConfig' became Output only (AIP-203)",
+    "Property 'endpointType' in schema 'Endpoint' became Required (AIP-203)",
+    "Property 'endpointType' in schema 'Endpoint' became Immutable (AIP-203)",
+    "Property 'targetInstances' in schema 'Endpoint' became Required (AIP-203)"
+  ],
+  "interesting_score": 9,
+  "tags": [
+    "breaking-change",
+    "schema-update",
+    "alloydb"
+  ],
+  "extracted_methods": [],
+  "target_paths": [
+    "schemas.dnsconfig.properties.dnsname.description",
+    "schemas.dnsconfig.properties.dnsname.readonly",
+    "schemas.dnsconfig.properties.dnsrecordtype.description",
+    "schemas.dnsconfig.properties.dnsrecordtype.readonly",
+    "schemas.endpoint.properties.endpointtype.description",
+    "schemas.endpoint.properties.targetinstances.description"
+  ],
+  "diff_signature": "8a118c02140385299047d2ce",
+  "migration_steps": [
+    "Remove any code that attempts to set the `dnsName` or `dnsRecordType` properties within the `DNSConfig` schema, as these are now output-only.",
+    "Ensure that all API calls creating or updating `Endpoint` resources explicitly include the `endpointType` property. This field is now required and immutable.",
+    "Ensure that all API calls creating or updating `Endpoint` resources explicitly include the `targetInstances` property, as it is now required."
+  ],
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-08T06:42:46.719Z"
+}

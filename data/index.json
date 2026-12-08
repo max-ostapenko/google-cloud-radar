@@ -1,5 +1,201 @@
 [
   {
+    "id": "2026-12-08-discoveryengine-v1beta",
+    "date": "2026-12-08",
+    "api": "discoveryengine.v1beta",
+    "service": "Vertex AI Agent Builder",
+    "title": "Discovery Engine: New `dataStores` field for Engine Resources",
+    "summary": "The `GoogleCloudDiscoveryengineV1alphaEngine` schema now includes an optional `dataStores` field, allowing you to associate multiple data stores using fully qualified resource names. This enhances flexibility for `SOLUTION_TYPE_SEARCH`, `SOLUTION_TYPE_AI_MODE`, and `SOLUTION_TYPE_GENERATIVE_CHAT` engines.",
+    "impact": "medium",
+    "breaking": false,
+    "interesting_score": 7,
+    "tags": [
+      "discovery engine",
+      "engine",
+      "data store",
+      "new feature"
+    ],
+    "extracted_methods": [],
+    "target_paths": [
+      "schemas.googleclouddiscoveryenginev1alphaengine.properties.datastores.description",
+      "schemas.googleclouddiscoveryenginev1alphaengine.properties.datastores.items.type",
+      "schemas.googleclouddiscoveryenginev1alphaengine.properties.datastores.type"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-08T06:42:46.765Z"
+  },
+  {
+    "id": "2026-12-08-discoveryengine-v1alpha",
+    "date": "2026-12-08",
+    "api": "discoveryengine.v1alpha",
+    "service": "Vertex AI Agent Builder",
+    "title": "Discovery Engine: Flexible DataStore Config & Virtual AI Model UI Settings",
+    "summary": "Discovery Engine now supports more flexible configuration of associated data stores for engines using fully qualified resource names. New schemas also introduce 'virtual models' for UI settings, enabling dynamic AI model selection and providing control over sensitive prompt logging. NotebookLM gains an audio overview title.",
+    "impact": "medium",
+    "breaking": false,
+    "interesting_score": 7,
+    "tags": [
+      "Discovery Engine",
+      "AI/ML",
+      "Configuration",
+      "NotebookLM"
+    ],
+    "extracted_methods": [],
+    "target_paths": [
+      "schemas.googleclouddiscoveryenginev1alphaengine.properties.datastores.description",
+      "schemas.googleclouddiscoveryenginev1alphaengine.properties.datastores.items.type",
+      "schemas.googleclouddiscoveryenginev1alphaengine.properties.datastores.type",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfo.properties.virtualmodels.description",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfo.properties.virtualmodels.items.$ref",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfo.properties.virtualmodels.readonly",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfo.properties.virtualmodels.type",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginforesolvedmodeladminview.properties.sensitivepromptlogging.description",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginforesolvedmodeladminview.properties.sensitivepromptlogging.readonly",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginforesolvedmodeladminview.properties.sensitivepromptlogging.type",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfovirtualmodel.description",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfovirtualmodel.id",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfovirtualmodel.properties.model.$ref",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfovirtualmodel.properties.model.description",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfovirtualmodel.properties.model.readonly",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfovirtualmodel.properties.sobimodelselectionmode.description",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfovirtualmodel.properties.sobimodelselectionmode.readonly",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfovirtualmodel.properties.sobimodelselectionmode.type",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfovirtualmodel.properties.targetmodelid.description",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfovirtualmodel.properties.targetmodelid.readonly",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfovirtualmodel.properties.targetmodelid.type",
+      "schemas.googleclouddiscoveryenginev1alphawidgetconfiguisettingsmodelconfiginfovirtualmodel.type",
+      "schemas.googlecloudnotebooklmv1alphaaudiooverview.properties.title.description",
+      "schemas.googlecloudnotebooklmv1alphaaudiooverview.properties.title.type"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-08T06:42:46.755Z"
+  },
+  {
+    "id": "2026-12-08-discoveryengine-v1",
+    "date": "2026-12-08",
+    "api": "discoveryengine.v1",
+    "service": "Vertex AI Agent Builder",
+    "title": "Discovery Engine: Enhanced Data Store Linking & AI Model Config",
+    "summary": "Discovery Engine now allows more explicit linking of data stores to engines via the new `dataStores` field. Additionally, new read-only fields provide insights into AI model configurations for UI widgets, including virtual models and sensitive prompt logging settings.",
+    "impact": "medium",
+    "breaking": false,
+    "interesting_score": 7,
+    "tags": [
+      "AI",
+      "Discovery Engine",
+      "Schema",
+      "Engine Configuration"
+    ],
+    "extracted_methods": [],
+    "target_paths": [
+      "schemas.googleclouddiscoveryenginev1alphaengine.properties.datastores.description",
+      "schemas.googleclouddiscoveryenginev1alphaengine.properties.datastores.items.type",
+      "schemas.googleclouddiscoveryenginev1alphaengine.properties.datastores.type",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfo.properties.virtualmodels.description",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfo.properties.virtualmodels.items.$ref",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfo.properties.virtualmodels.readonly",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfo.properties.virtualmodels.type",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginforesolvedmodeladminview.properties.sensitivepromptlogging.description",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginforesolvedmodeladminview.properties.sensitivepromptlogging.readonly",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginforesolvedmodeladminview.properties.sensitivepromptlogging.type",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfovirtualmodel.description",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfovirtualmodel.id",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfovirtualmodel.properties.model.$ref",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfovirtualmodel.properties.model.description",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfovirtualmodel.properties.model.readonly",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfovirtualmodel.properties.sobimodelselectionmode.description",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfovirtualmodel.properties.sobimodelselectionmode.readonly",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfovirtualmodel.properties.sobimodelselectionmode.type",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfovirtualmodel.properties.targetmodelid.description",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfovirtualmodel.properties.targetmodelid.readonly",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfovirtualmodel.properties.targetmodelid.type",
+      "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginfovirtualmodel.type"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-08T06:42:46.743Z"
+  },
+  {
+    "id": "2026-12-08-alloydb-v1beta",
+    "date": "2026-12-08",
+    "api": "alloydb.v1beta",
+    "service": "AlloyDB",
+    "title": "AlloyDB Endpoint & DNS Config Fields Now Required/Output-Only",
+    "summary": "Several fields in AlloyDB's `DNSConfig` and `Endpoint` schemas have changed their mutability and requirement status. `DNSConfig.dnsName` and `dnsRecordType` are now output-only, while `Endpoint.endpointType` and `Endpoint.targetInstances` are now required, with `endpointType` also becoming immutable.",
+    "impact": "high",
+    "breaking": true,
+    "breaking_reasons": [
+      "Property 'dnsName' in schema 'DNSConfig' was made read-only / immutable",
+      "Property 'dnsRecordType' in schema 'DNSConfig' was made read-only / immutable",
+      "Property 'dnsName' in schema 'DNSConfig' became Output only (AIP-203)",
+      "Property 'dnsRecordType' in schema 'DNSConfig' became Output only (AIP-203)",
+      "Property 'endpointType' in schema 'Endpoint' became Required (AIP-203)",
+      "Property 'endpointType' in schema 'Endpoint' became Immutable (AIP-203)",
+      "Property 'targetInstances' in schema 'Endpoint' became Required (AIP-203)"
+    ],
+    "interesting_score": 9,
+    "tags": [
+      "breaking-change",
+      "schema",
+      "AlloyDB"
+    ],
+    "extracted_methods": [
+      "DNSConfig.dnsName",
+      "Endpoint.endpointType",
+      "Endpoint.targetInstances"
+    ],
+    "target_paths": [
+      "schemas.dnsconfig.properties.dnsname.description",
+      "schemas.dnsconfig.properties.dnsname.readonly",
+      "schemas.dnsconfig.properties.dnsrecordtype.description",
+      "schemas.dnsconfig.properties.dnsrecordtype.readonly",
+      "schemas.endpoint.properties.endpointtype.description",
+      "schemas.endpoint.properties.targetinstances.description"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-08T06:42:46.733Z"
+  },
+  {
+    "id": "2026-12-08-alloydb-v1alpha",
+    "date": "2026-12-08",
+    "api": "alloydb.v1alpha",
+    "service": "AlloyDB",
+    "title": "AlloyDB: DNS Config Fields Now Output-Only, Endpoint Fields Required",
+    "summary": "AlloyDB introduces breaking changes to the `DNSConfig` and `Endpoint` schemas. `dnsName` and `dnsRecordType` in `DNSConfig` are now output-only, and `endpointType` and `targetInstances` in `Endpoint` are now required fields.",
+    "impact": "high",
+    "breaking": true,
+    "breaking_reasons": [
+      "Property 'dnsName' in schema 'DNSConfig' was made read-only / immutable",
+      "Property 'dnsRecordType' in schema 'DNSConfig' was made read-only / immutable",
+      "Property 'dnsName' in schema 'DNSConfig' became Output only (AIP-203)",
+      "Property 'dnsRecordType' in schema 'DNSConfig' became Output only (AIP-203)",
+      "Property 'endpointType' in schema 'Endpoint' became Required (AIP-203)",
+      "Property 'endpointType' in schema 'Endpoint' became Immutable (AIP-203)",
+      "Property 'targetInstances' in schema 'Endpoint' became Required (AIP-203)"
+    ],
+    "interesting_score": 9,
+    "tags": [
+      "breaking-change",
+      "schema-update",
+      "alloydb"
+    ],
+    "extracted_methods": [],
+    "target_paths": [
+      "schemas.dnsconfig.properties.dnsname.description",
+      "schemas.dnsconfig.properties.dnsname.readonly",
+      "schemas.dnsconfig.properties.dnsrecordtype.description",
+      "schemas.dnsconfig.properties.dnsrecordtype.readonly",
+      "schemas.endpoint.properties.endpointtype.description",
+      "schemas.endpoint.properties.targetinstances.description"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-08T06:42:46.719Z"
+  },
+  {
     "id": "2026-12-07-bigqueryreservation-v1",
     "date": "2026-12-07",
     "api": "bigqueryreservation.v1",
@@ -2199,9 +2395,11 @@
       "schemas.googlecloudaiplatformv1beta1xmanagerinstance.properties.pscendpointsubnetwork.description",
       "schemas.googlecloudaiplatformv1beta1xmanagerinstance.properties.pscendpointsubnetwork.type"
     ],
-    "status": "canary",
-    "lead_time_days": null,
-    "generated_at": "2026-12-06T06:41:16.402Z"
+    "status": "released",
+    "lead_time_days": 1,
+    "generated_at": "2026-12-06T06:41:16.402Z",
+    "official_release_date": "2026-12-07",
+    "official_release_notes_url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes#December_07_2026"
   },
   {
     "id": "2026-12-06-aiplatform-v1",
