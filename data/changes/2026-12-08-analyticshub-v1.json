@@ -1,0 +1,28 @@
+{
+  "id": "2026-12-08-analyticshub-v1",
+  "date": "2026-12-08",
+  "api": "analyticshub.v1",
+  "service": "Analytics Hub",
+  "title": "Secure Data Clean Rooms with 'secureDcrEnabled'",
+  "summary": "Analytics Hub now allows you to configure Data Clean Rooms (DCRs) as 'secure' by default using the new `secureDcrEnabled` property in `DcrExchangeConfig`. This enforces stricter data sharing, requiring all queries to use approved templates.",
+  "details": "The `DcrExchangeConfig` schema now includes a new optional boolean property, `secureDcrEnabled`. When set to `true` (which is also the default if not specified during creation), this configures the Data Clean Room (DCR) to be 'secure.' In a secure DCR, all listings are hidden from the subscriber's linked dataset, and `Listing.allow_only_metadata_sharing` is automatically set to `true` and cannot be changed. This means shared tables and views can only be queried via approved query templates, enhancing data governance. This field cannot be updated after the DCR is created.",
+  "impact": "medium",
+  "breaking": false,
+  "interesting_score": 7,
+  "tags": [
+    "Data Clean Rooms",
+    "Security",
+    "Configuration"
+  ],
+  "extracted_methods": [
+    "Listing.allow_only_metadata_sharing"
+  ],
+  "target_paths": [
+    "schemas.dcrexchangeconfig.properties.securedcrenabled.description",
+    "schemas.dcrexchangeconfig.properties.securedcrenabled.type"
+  ],
+  "diff_signature": "21be9203710b1276273e74bc",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-08T21:49:48.935Z"
+}
