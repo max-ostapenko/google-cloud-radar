@@ -1,0 +1,28 @@
+{
+  "id": "2026-12-08-discoveryengine-v1beta",
+  "date": "2026-12-08",
+  "api": "discoveryengine.v1beta",
+  "service": "Vertex AI Agent Builder",
+  "title": "Discovery Engine: New `dataStores` field for Engine Resources",
+  "summary": "The `GoogleCloudDiscoveryengineV1alphaEngine` schema now includes an optional `dataStores` field, allowing you to associate multiple data stores using fully qualified resource names. This enhances flexibility for `SOLUTION_TYPE_SEARCH`, `SOLUTION_TYPE_AI_MODE`, and `SOLUTION_TYPE_GENERATIVE_CHAT` engines.",
+  "details": "The `GoogleCloudDiscoveryengineV1alphaEngine` schema has been updated with a new optional property, `dataStores`. This field is an array of strings, where each string represents a fully qualified resource name of an associated data store. This provides a more explicit way to link data stores to engines compared to `data_store_ids`, particularly for `SOLUTION_TYPE_SEARCH`, `SOLUTION_TYPE_AI_MODE`, and `SOLUTION_TYPE_GENERATIVE_CHAT` engines. Data stores must be in the same project and location as the engine. If both `data_stores` and `data_store_ids` are set, they will be merged and deduplicated.",
+  "impact": "medium",
+  "breaking": false,
+  "interesting_score": 7,
+  "tags": [
+    "discovery engine",
+    "engine",
+    "data store",
+    "new feature"
+  ],
+  "extracted_methods": [],
+  "target_paths": [
+    "schemas.googleclouddiscoveryenginev1alphaengine.properties.datastores.description",
+    "schemas.googleclouddiscoveryenginev1alphaengine.properties.datastores.items.type",
+    "schemas.googleclouddiscoveryenginev1alphaengine.properties.datastores.type"
+  ],
+  "diff_signature": "5d6a69947b68aaec4a4db17b",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-08T06:42:46.765Z"
+}

@@ -2149,7 +2149,9 @@
     "Remove all calls to `projects.locations.solvers.operations.delete`, `projects.locations.solvers.operations.get`, and `projects.locations.solvers.operations.list` as these methods and the `solvers.operations` resource have been removed.",
     "Update any code referencing `GoogleCloudAiplatformV1beta1CreateSolverOperationMetadata`, `GoogleCloudAiplatformV1beta1DeploySolverOperationMetadata`, or `GoogleCloudAiplatformV1beta1UndeploySolverOperationMetadata` as these schemas are no longer available."
   ],
-  "status": "canary",
-  "lead_time_days": null,
-  "generated_at": "2026-12-06T06:41:16.402Z"
+  "status": "released",
+  "lead_time_days": 1,
+  "generated_at": "2026-12-06T06:41:16.402Z",
+  "official_release_date": "2026-12-07",
+  "official_release_notes_url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes#December_07_2026"
 }
