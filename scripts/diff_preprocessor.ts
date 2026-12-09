@@ -458,8 +458,7 @@ export function detectBreakingChanges(
           parts.length === idx + 2 ||
           (parts.length === idx + 3 && ['httpMethod', 'id', 'path'].includes(parts[idx + 2]))
         ) {
-          const reason = `Removed API method '${methodName}'`;
-          if (!reasons.includes(reason)) reasons.push(reason);
+          addReason(`Removed API method '${methodName}'`);
         }
       }
     }
@@ -474,8 +473,7 @@ export function detectBreakingChanges(
           (parts.length === idx + 3 && ['type', 'location', 'format'].includes(parts[idx + 2]))
         ) {
           const scope = parts.includes('methods') ? 'method' : 'service';
-          const reason = `Removed parameter '${paramName}' from ${scope}`;
-          if (!reasons.includes(reason)) reasons.push(reason);
+          addReason(`Removed parameter '${paramName}' from ${scope}`);
         }
       }
     }
@@ -522,8 +520,7 @@ export function detectBreakingChanges(
         (removedSchemaProp.attrParts.length === 1 &&
           ['type', '$ref', 'format'].includes(removedSchemaProp.attrParts[0])))
     ) {
-      const reason = `Removed property '${removedSchemaProp.propPath}' from schema '${removedSchemaProp.schemaName}'`;
-      if (!reasons.includes(reason)) reasons.push(reason);
+      addReason(`Removed property '${removedSchemaProp.propPath}' from schema '${removedSchemaProp.schemaName}'`);
     }
   }
 
@@ -537,8 +534,7 @@ export function detectBreakingChanges(
     if (parts[parts.length - 1] === 'required' && parts.includes('parameters')) {
       if ((oldVal === false || oldVal === null || oldVal === 'false') && (newVal === true || newVal === 'true')) {
         const paramName = parts.length >= 2 ? parts[parts.length - 2] : 'parameter';
-        const reason = `Parameter '${paramName}' was changed to strictly required`;
-        if (!reasons.includes(reason)) reasons.push(reason);
+        addReason(`Parameter '${paramName}' was changed to strictly required`);
       }
     }
 
@@ -547,8 +543,7 @@ export function detectBreakingChanges(
       const pIdx = parts.indexOf('parameters');
       if (parts.length > pIdx + 1) {
         const paramName = parts[pIdx + 1];
-        const reason = `Default value for parameter '${paramName}' changed from '${oldVal}' to '${newVal}'`;
-        if (!reasons.includes(reason)) reasons.push(reason);
+        addReason(`Default value for parameter '${paramName}' changed from '${oldVal}' to '${newVal}'`);
       }
     }
 
@@ -559,8 +554,7 @@ export function detectBreakingChanges(
         const paramName = parts[pIdx + 1];
         const attr = parts[pIdx + 2];
         if (['type', 'location', 'format', 'repeated'].includes(attr) && oldVal !== newVal) {
-          const reason = `Parameter '${paramName}' changed ${attr} from '${oldVal}' to '${newVal}'`;
-          if (!reasons.includes(reason)) reasons.push(reason);
+          addReason(`Parameter '${paramName}' changed ${attr} from '${oldVal}' to '${newVal}'`);
         }
       }
     }
@@ -568,7 +562,7 @@ export function detectBreakingChanges(
     // AIP-203 contract tightenings in modified descriptions (Required / Immutable / Output only)
     if (parts[parts.length - 1] === 'description') {
       for (const reason of detectAip203BreakingReasons(p, oldVal, newVal)) {
-        if (!reasons.includes(reason)) reasons.push(reason);
+        addReason(reason);
       }
     }
 
@@ -577,35 +571,29 @@ export function detectBreakingChanges(
     if (modSchemaProp && modSchemaProp.attrParts.length >= 1) {
       const attr = modSchemaProp.attrParts[0];
       if (attr === 'type' && modSchemaProp.attrParts.length === 1 && oldVal !== newVal) {
-        const reason = `Property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed type from '${oldVal}' to '${newVal}'`;
-        if (!reasons.includes(reason)) reasons.push(reason);
+        addReason(`Property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed type from '${oldVal}' to '${newVal}'`);
       } else if (attr === '$ref' && modSchemaProp.attrParts.length === 1 && oldVal !== newVal) {
-        const reason = `Property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed referenced type from '${oldVal}' to '${newVal}'`;
-        if (!reasons.includes(reason)) reasons.push(reason);
+        addReason(`Property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed referenced type from '${oldVal}' to '${newVal}'`);
       } else if (
         attr === 'readOnly' &&
         modSchemaProp.attrParts.length === 1 &&
         (oldVal === false || oldVal === null || oldVal === 'false') &&
         (newVal === true || newVal === 'true')
       ) {
-        const reason = `Property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' was made read-only / immutable`;
-        if (!reasons.includes(reason)) reasons.push(reason);
+        addReason(`Property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' was made read-only / immutable`);
       } else if (
         attr === 'required' &&
         modSchemaProp.attrParts.length === 1 &&
         (oldVal === false || oldVal === null || oldVal === 'false') &&
         (newVal === true || newVal === 'true')
       ) {
-        const reason = `Property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' was changed to strictly required`;
-        if (!reasons.includes(reason)) reasons.push(reason);
+        addReason(`Property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' was changed to strictly required`);
       } else if (attr === 'items' && modSchemaProp.attrParts.length >= 2) {
         const itemAttr = modSchemaProp.attrParts[1];
         if (itemAttr === 'type' && oldVal !== newVal) {
-          const reason = `Array property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed item type from '${oldVal}' to '${newVal}'`;
-          if (!reasons.includes(reason)) reasons.push(reason);
+          addReason(`Array property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed item type from '${oldVal}' to '${newVal}'`);
         } else if (itemAttr === '$ref' && oldVal !== newVal) {
-          const reason = `Array property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed item referenced type from '${oldVal}' to '${newVal}'`;
-          if (!reasons.includes(reason)) reasons.push(reason);
+          addReason(`Array property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed item referenced type from '${oldVal}' to '${newVal}'`);
         }
       }
     }
@@ -617,19 +605,16 @@ export function detectBreakingChanges(
         const methodName = parts[mIdx + 1];
         const attr = parts[mIdx + 2];
         if (attr === 'httpMethod' && oldVal !== newVal) {
-          const reason = `Method '${methodName}' changed HTTP verb from '${oldVal}' to '${newVal}'`;
-          if (!reasons.includes(reason)) reasons.push(reason);
+          addReason(`Method '${methodName}' changed HTTP verb from '${oldVal}' to '${newVal}'`);
         } else if (attr === 'path' && oldVal !== newVal) {
-          const reason = `Method '${methodName}' URI path template changed from '${oldVal}' to '${newVal}'`;
-          if (!reasons.includes(reason)) reasons.push(reason);
+          addReason(`Method '${methodName}' URI path template changed from '${oldVal}' to '${newVal}'`);
         } else if (
           (attr === 'response' || attr === 'request') &&
           parts.length > mIdx + 3 &&
           parts[mIdx + 3] === '$ref' &&
           oldVal !== newVal
         ) {
-          const reason = `Method '${methodName}' ${attr} schema changed from '${oldVal}' to '${newVal}'`;
-          if (!reasons.includes(reason)) reasons.push(reason);
+          addReason(`Method '${methodName}' ${attr} schema changed from '${oldVal}' to '${newVal}'`);
         }
       }
     }
