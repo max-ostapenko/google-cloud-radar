@@ -100,6 +100,7 @@ const { slug, helpfulCount = 0, notHelpfulCount = 0, liveSync = false } = Astro.
       const currentUser = (await getFirebaseAuth()).currentUser;
       if (currentUser) {
         listenToUserReactions(slug, currentUser.uid, (liveVotes) => {
+          userVotes = liveVotes;
           try {
             localStorage.setItem(storageKey, JSON.stringify(liveVotes));
           } catch {}

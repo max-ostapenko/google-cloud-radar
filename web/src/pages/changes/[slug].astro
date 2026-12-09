@@ -472,6 +472,20 @@ const shouldIndex = isIndexableChange(entry);
                   panels[p].classList.toggle('is-active', show);
                   panels[p].hidden = !show;
                 }
+                var tabTitle = targetTab.getAttribute('data-tab-title');
+                var tabApi = targetTab.getAttribute('data-tab-api');
+                var tabDiscovery = targetTab.getAttribute('data-tab-discovery');
+                var heroTitle = document.querySelector('.change-title');
+                if (heroTitle && tabTitle) {
+                  heroTitle.textContent = tabTitle;
+                  document.title = tabTitle + ' — Google Cloud Radar';
+                }
+                var heroApiCode = document.querySelector('[data-hero-api]');
+                if (heroApiCode && tabApi) heroApiCode.textContent = tabApi;
+                var heroApiLink = document.querySelector('[data-hero-api-link]');
+                if (heroApiLink && tabDiscovery) heroApiLink.setAttribute('href', tabDiscovery);
+                var breadcrumbCode = document.querySelector('.breadcrumb-item.current code');
+                if (breadcrumbCode && tabApi) breadcrumbCode.textContent = tabApi;
               })();
             </script>
 

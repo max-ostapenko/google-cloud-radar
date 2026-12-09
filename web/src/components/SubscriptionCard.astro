@@ -54,6 +54,7 @@ const isService = variant === 'service';
 
 <script>
   import type { UserAlertPreferences } from '../lib/firebase';
+  import { AUTH_ACTIVATED_EVENT, hasStoredAuthSession } from '../lib/authHint';
 
   function escapeHtml(str: string): string {
     return str
@@ -198,19 +199,17 @@ const isService = variant === 'service';
           }
         });
       };
-      import('../lib/authHint').then(({ AUTH_ACTIVATED_EVENT, hasStoredAuthSession }) => {
-        if (hasStoredAuthSession()) {
-          if ('requestIdleCallback' in window) {
-            (window as any).requestIdleCallback(hydrateSubscriptionCard, { timeout: 2000 });
-          } else {
-            setTimeout(hydrateSubscriptionCard, 1500);
-          }
+      if (hasStoredAuthSession()) {
+        if ('requestIdleCallback' in window) {
+          (window as any).requestIdleCallback(hydrateSubscriptionCard, { timeout: 2000 });
         } else {
-          window.addEventListener(AUTH_ACTIVATED_EVENT, () => {
-            hydrateSubscriptionCard();
-          }, { once: true });
+          setTimeout(hydrateSubscriptionCard, 1500);
         }
-      });
+      } else {
+        window.addEventListener(AUTH_ACTIVATED_EVENT, () => {
+          hydrateSubscriptionCard();
+        }, { once: true });
+      }
 
       window.addEventListener('radar_alert_prefs_update', (e: any) => {
         if (e.detail) {
