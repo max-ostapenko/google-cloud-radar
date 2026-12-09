@@ -1,0 +1,29 @@
+{
+  "id": "2026-12-09-discoveryengine-v1",
+  "date": "2026-12-09",
+  "api": "discoveryengine.v1",
+  "service": "Vertex AI Agent Builder",
+  "title": "New 'effortLevel' for UI Widget Model Configs",
+  "summary": "Discovery Engine now exposes the `effortLevel` for Sobi tasks on resolved AI models within UI widget configurations, providing more insight into their operational settings.",
+  "details": "The `GoogleCloudDiscoveryengineV1WidgetConfigUiSettingsModelConfigInfoResolvedModel` schema gains a new read-only string property, `effortLevel`. This field indicates the effort level (e.g., `high`) at which Sobi tasks are run on the associated model, mirroring `TaskSpec.ModelConfig.effort_level` from the Sobi TaskService API. This is an output-only field, offering developers additional visibility into how AI models are configured and managed for UI widgets.",
+  "impact": "low",
+  "breaking": false,
+  "interesting_score": 5,
+  "tags": [
+    "AI/ML",
+    "Observability",
+    "Widgets"
+  ],
+  "extracted_methods": [
+    "TaskSpec.ModelConfig.effort_level"
+  ],
+  "target_paths": [
+    "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginforesolvedmodel.properties.effortlevel.description",
+    "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginforesolvedmodel.properties.effortlevel.readonly",
+    "schemas.googleclouddiscoveryenginev1widgetconfiguisettingsmodelconfiginforesolvedmodel.properties.effortlevel.type"
+  ],
+  "diff_signature": "56197a51438b1fafbeabf047",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-09T10:30:12.438Z"
+}
