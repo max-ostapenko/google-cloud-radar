@@ -127,6 +127,8 @@ const { currentPath = '/' } = Astro.props;
 </header>
 
 <script>
+  import { AUTH_ACTIVATED_EVENT, hasStoredAuthSession } from '../lib/authHint';
+
   function initHeaderAuth() {
     const signInBtn = document.getElementById('headerSignInBtn');
     const userMenu = document.getElementById('headerUserMenu');
@@ -192,16 +194,26 @@ const { currentPath = '/' } = Astro.props;
       if (dropdown) dropdown.style.display = 'none';
     });
 
+    let authHydrated = false;
     const hydrateAuth = async () => {
+      if (authHydrated) return;
+      authHydrated = true;
       const { onAuthChange } = await import('../lib/firebase');
       onAuthChange((user) => {
         updateUI(user);
       });
     };
-    if ('requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(hydrateAuth, { timeout: 2000 });
+
+    if (hasStoredAuthSession()) {
+      if ('requestIdleCallback' in window) {
+        (window as any).requestIdleCallback(hydrateAuth, { timeout: 2000 });
+      } else {
+        setTimeout(hydrateAuth, 1500);
+      }
     } else {
-      setTimeout(hydrateAuth, 1500);
+      window.addEventListener(AUTH_ACTIVATED_EVENT, () => {
+        hydrateAuth();
+      }, { once: true });
     }
   }
 

@@ -251,22 +251,82 @@ const schemaData = {
 
   <!-- Grouped Monthly Feed Stream -->
   <div class="feed-timeline" id="cards-container">
-    {monthGroups.map((group, index) => (
-      <section
-        class={`month-section ${index === 0 ? 'is-latest' : ''}`}
-        data-month={group.key}
-        id={`month-${group.key}`}
-        aria-label={`${group.label} Updates`}
-      >
-        <h2 class="sr-only">{group.label} Updates</h2>
-        <div class="month-cards-list">
-          {group.entries.map((entry) => (
-            <ChangeCard entry={entry} />
-          ))}
-        </div>
-      </section>
-    ))}
+    {monthGroups.map((group, index) => {
+      const groupHidden = group.entries.every((e) => e.date < min30d);
+      return (
+        <section
+          class={`month-section ${index === 0 ? 'is-latest' : ''}`}
+          style={groupHidden ? 'display: none;' : undefined}
+          data-month={group.key}
+          id={`month-${group.key}`}
+          aria-label={`${group.label} Updates`}
+        >
+          <h2 class="sr-only">{group.label} Updates</h2>
+          <div class="month-cards-list">
+            {group.entries.map((entry) => (
+              <ChangeCard entry={entry} initialHidden={entry.date < min30d} />
+            ))}
+          </div>
+        </section>
+      );
+    })}
   </div>
+
+  <script is:inline>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var timeline = params.get('timeline');
+      var impact = params.get('impact') || params.get('filter');
+      if (!timeline && !impact) return;
+
+      var cards = document.querySelectorAll('#cards-container .change-card');
+      var sections = document.querySelectorAll('#cards-container .month-section');
+      var latestDate = cards.length > 0 ? (cards[0].getAttribute('data-date') || '') : '';
+      var minDate = '';
+      var maxDate = '';
+      if (timeline === '60d' && latestDate) {
+        minDate = new Date(new Date(latestDate + 'T00:00:00Z').getTime() - 60 * 86400000).toISOString().slice(0, 10);
+      } else if (timeline === '90d' && latestDate) {
+        minDate = new Date(new Date(latestDate + 'T00:00:00Z').getTime() - 90 * 86400000).toISOString().slice(0, 10);
+      } else if (timeline === 'all') {
+        minDate = '';
+      } else if (timeline && timeline.indexOf(':') !== -1) {
+        var rangeParts = timeline.split(':');
+        minDate = rangeParts[0] || '';
+        maxDate = rangeParts[1] || '';
+      } else if (latestDate) {
+        minDate = new Date(new Date(latestDate + 'T00:00:00Z').getTime() - 30 * 86400000).toISOString().slice(0, 10);
+      }
+
+      var activeImpactFilter = impact === 'breaking' ? 'breaking' : impact === 'high-impact' ? 'high' : '';
+
+      for (var i = 0; i < sections.length; i++) {
+        sections[i].style.display = '';
+      }
+      for (var j = 0; j < cards.length; j++) {
+        var card = cards[j];
+        var d = card.getAttribute('data-date') || '';
+        var show = (!minDate || d >= minDate) && (!maxDate || d <= maxDate);
+        if (show && activeImpactFilter) {
+          if (activeImpactFilter === 'breaking') show = card.getAttribute('data-breaking') === 'true';
+          else show = card.getAttribute('data-impact') === activeImpactFilter;
+        }
+        card.style.display = show ? '' : 'none';
+      }
+      for (var s = 0; s < sections.length; s++) {
+        var sec = sections[s];
+        var secCards = sec.querySelectorAll('.change-card');
+        var anyVisible = false;
+        for (var k = 0; k < secCards.length; k++) {
+          if (secCards[k].style.display !== 'none') {
+            anyVisible = true;
+            break;
+          }
+        }
+        sec.style.display = anyVisible ? '' : 'none';
+      }
+    })();
+  </script>
 
   <div id="no-results" class="no-results-state" style="display: none;">
     <div class="no-results-icon">
@@ -283,6 +343,7 @@ const schemaData = {
 
 <script>
   import MiniSearch from 'minisearch';
+  import { AUTH_ACTIVATED_EVENT, hasStoredAuthSession } from '../lib/authHint';
 
   // DOM Elements
   const searchInput = document.getElementById('global-search-input') as HTMLInputElement;
@@ -812,7 +873,10 @@ const schemaData = {
     }
   }
 
+  let feedAuthHydrated = false;
   const initFeedAuthSync = async () => {
+    if (feedAuthHydrated) return;
+    feedAuthHydrated = true;
     const { onAuthChange, getUserAlertPreferences } = await import('../lib/firebase');
     onAuthChange(async (user: any) => {
       if (user) {
@@ -828,10 +892,16 @@ const schemaData = {
       }
     });
   };
-  if ('requestIdleCallback' in window) {
-    (window as any).requestIdleCallback(initFeedAuthSync, { timeout: 2000 });
+  if (hasStoredAuthSession()) {
+    if ('requestIdleCallback' in window) {
+      (window as any).requestIdleCallback(initFeedAuthSync, { timeout: 2000 });
+    } else {
+      setTimeout(initFeedAuthSync, 1500);
+    }
   } else {
-    setTimeout(initFeedAuthSync, 1500);
+    window.addEventListener(AUTH_ACTIVATED_EVENT, () => {
+      initFeedAuthSync();
+    }, { once: true });
   }
 
   window.addEventListener('radar_alert_prefs_update', (e: any) => {

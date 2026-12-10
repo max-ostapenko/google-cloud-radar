@@ -1,6 +1,7 @@
 import type { FirebaseApp } from 'firebase/app';
 import type { User, Auth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
+import { markAuthSession } from './authHint';
 
 // Public client Firebase configuration for Google Cloud Radar
 const firebaseConfig = {
@@ -109,9 +110,11 @@ export async function signInWithGoogle(): Promise<User | null> {
     };
     try {
       localStorage.setItem(LOCAL_DEV_USER_KEY, JSON.stringify(mockUser));
+      markAuthSession(true);
       window.dispatchEvent(new CustomEvent('radar_auth_change', { detail: mockUser }));
       return mockUser;
     } catch {
+      markAuthSession(true);
       return mockUser;
     }
   }
@@ -122,6 +125,7 @@ export async function signInWithGoogle(): Promise<User | null> {
     const googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: 'select_account' });
     const result = await signInWithPopup(authInstance, googleProvider);
+    markAuthSession(Boolean(result.user));
     syncPostHogAuth(result.user);
     return result.user;
   } catch (error: any) {
@@ -135,6 +139,7 @@ export async function signInWithGoogle(): Promise<User | null> {
 }
 
 export async function signOutUser(): Promise<void> {
+  markAuthSession(false);
   if (isLocalEnvironment()) {
     try {
       localStorage.removeItem(LOCAL_DEV_USER_KEY);
@@ -174,6 +179,7 @@ export function onAuthChange(callback: (user: User | null) => void): () => void 
     const { onAuthStateChanged } = await import('firebase/auth');
     if (!active) return;
     unsubscribe = onAuthStateChanged(authInstance, (user) => {
+      markAuthSession(Boolean(user));
       syncPostHogAuth(user);
       callback(user);
     });
