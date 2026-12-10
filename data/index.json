@@ -1,5 +1,30 @@
 [
   {
+    "id": "2026-12-10-datastream-v1",
+    "date": "2026-12-10",
+    "api": "datastream.v1",
+    "service": "Datastream",
+    "title": "MongoDB SSL Config Adds Hostname Verification",
+    "summary": "Datastream's MongoDB SSL configuration now supports specifying an optional `serverCertificateHostname` for more precise certificate validation, especially useful for multi-host or SRV clusters.",
+    "impact": "low",
+    "breaking": false,
+    "interesting_score": 6,
+    "tags": [
+      "MongoDB",
+      "SSL",
+      "Security",
+      "Configuration"
+    ],
+    "extracted_methods": [],
+    "target_paths": [
+      "schemas.mongodbsslconfig.properties.servercertificatehostname.description",
+      "schemas.mongodbsslconfig.properties.servercertificatehostname.type"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-10T05:34:02.344Z"
+  },
+  {
     "id": "2026-12-09-searchconsole-v1",
     "date": "2026-12-09",
     "api": "searchconsole.v1",
