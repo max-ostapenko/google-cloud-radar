@@ -1121,5 +1121,34 @@ describe('Diff Preprocessor', () => {
     );
     expect(resProse).toBeNull();
   });
+
+  it('detects enum removals on large schemas in linear time without quadratic scans', () => {
+    const oldProps: Record<string, any> = {};
+    const nextProps: Record<string, any> = {};
+    for (let i = 0; i < 600; i++) {
+      oldProps[`field${i}`] = { type: 'string', enum: ['A', 'B', 'C'] };
+      nextProps[`field${i}`] = { type: 'string', enum: ['A', 'B', 'C'] };
+    }
+    // Remove one enum value from field0
+    nextProps.field0 = { type: 'string', enum: ['A', 'B'] };
+
+    const old = { schemas: { HugeSchema: { properties: oldProps } } };
+    const next = { schemas: { HugeSchema: { properties: nextProps } } };
+
+    const start = performance.now();
+    const res = diff_preprocessor.buildStructuredDiff(
+      'test.v1.json',
+      JSON.stringify(old),
+      JSON.stringify(next)
+    );
+    const elapsedMs = performance.now() - start;
+
+    expect(res).not.toBeNull();
+    expect(res!.is_breaking).toBe(true);
+    expect(res!.breaking_reasons).toContain(
+      "Removed enum value 'C' from schema property 'field0 (schema: HugeSchema)'"
+    );
+    expect(elapsedMs).toBeLessThan(500);
+  });
 });
 

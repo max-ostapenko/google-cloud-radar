@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {
+  buildCanonicalChangeUrl,
   renderBreakingEmailHtml,
   renderBreakingChangesEmailHtml,
   formatAlertSubject,
@@ -36,12 +37,27 @@ describe('dispatch_email_alerts', () => {
     expect(html).toContain('Vertex AI');
     expect(html).toContain('Vertex AI: Breaking Changes &amp; Agent IAM Controls');
     expect(html).toContain(
-      'https://google-cloud-radar.com/changes/2026-08-30-aiplatform-v1beta1'
+      'https://google-cloud-radar.com/changes/2026-08-30-aiplatform#version=v1beta1'
     );
     expect(html).toContain('https://google-cloud-radar.com/?action=alerts');
     expect(html).toContain('https://google-cloud-radar.com/?action=alerts&amp;unsubscribe=true');
     expect(html).toContain('Unsubscribe');
     expect(html).toContain('publishers.v1beta1.compact');
+  });
+
+  it('buildCanonicalChangeUrl normalizes versioned, underscore, and collision slugs', () => {
+    expect(buildCanonicalChangeUrl({ slug: '2026-12-04-youtube-v3' })).toBe(
+      'https://google-cloud-radar.com/changes/2026-12-04-youtube#version=v3'
+    );
+    expect(buildCanonicalChangeUrl({ slug: '2026-12-06-aiplatform-v1beta1-2' })).toBe(
+      'https://google-cloud-radar.com/changes/2026-12-06-aiplatform-2#version=v1beta1'
+    );
+    expect(buildCanonicalChangeUrl({ slug: '2026-08-25-admin-directory_v1' })).toBe(
+      'https://google-cloud-radar.com/changes/2026-08-25-admin-directory#version=v1'
+    );
+    expect(buildCanonicalChangeUrl({ slug: '2026-12-04-youtube' })).toBe(
+      'https://google-cloud-radar.com/changes/2026-12-04-youtube'
+    );
   });
 
   it('escapes special characters to prevent XSS in email template', () => {
@@ -256,8 +272,8 @@ describe('dispatch_email_alerts', () => {
       expect(html).toContain('We detected <strong>2 breaking changes</strong>');
       expect(html).toContain('Vertex AI');
       expect(html).toContain('Cloud Storage');
-      expect(html).toContain('https://google-cloud-radar.com/changes/2026-08-30-aiplatform-v1beta1');
-      expect(html).toContain('https://google-cloud-radar.com/changes/2026-08-30-storage-v1');
+      expect(html).toContain('https://google-cloud-radar.com/changes/2026-08-30-aiplatform#version=v1beta1');
+      expect(html).toContain('https://google-cloud-radar.com/changes/2026-08-30-storage#version=v1');
       expect(html).toContain('publishers.v1beta1.compact');
       expect(html).toContain('buckets.setIamPolicy');
     });

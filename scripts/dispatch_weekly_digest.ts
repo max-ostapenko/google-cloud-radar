@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { Firestore } from '@google-cloud/firestore';
 import {
+  buildCanonicalChangeUrl,
   buildEmailIdempotencyHash,
   buildLegacyEmailKey,
   EMAIL_SEND_PACING_MS,
@@ -123,7 +124,7 @@ export function renderWeeklyDigestHtml(changes: any[], weekLabel?: string): stri
       const displayTitle = rawTitle.toLowerCase().startsWith(svcName.toLowerCase())
         ? title
         : `${svcName}: ${title}`;
-      const slug = encodeURIComponent(String(c.slug || c.id || ''));
+      const changeUrl = buildCanonicalChangeUrl(c);
       const summary = escapeHtml(c.summary || '');
       const reasons: string[] = c.breaking_reasons || [];
       const reasonText = reasons.length > 0
@@ -138,14 +139,14 @@ export function renderWeeklyDigestHtml(changes: any[], weekLabel?: string): stri
                 </span>
               </div>
               <h3 style="font-size: 14.5px; font-weight: 700; color: #202124; margin: 0 0 6px 0; line-height: 1.35;">
-                <a href="https://google-cloud-radar.com/changes/${slug}" target="_blank" style="color: #202124; text-decoration: none;">
+                <a href="${changeUrl}" target="_blank" style="color: #202124; text-decoration: none;">
                   ${displayTitle}
                 </a>
               </h3>
               <p style="font-size: 12.5px; color: #474747; margin: 0 0 8px 0; line-height: 1.45;">
                 ${summary}${reasonText}
               </p>
-              <a href="https://google-cloud-radar.com/changes/${slug}" target="_blank" style="font-size: 12px; font-weight: 600; color: #1a73e8; text-decoration: none;">
+              <a href="${changeUrl}" target="_blank" style="font-size: 12px; font-weight: 600; color: #1a73e8; text-decoration: none;">
                 View AST Diff &amp; Impact Analysis →
               </a>
             </div>
@@ -166,7 +167,7 @@ export function renderWeeklyDigestHtml(changes: any[], weekLabel?: string): stri
     const svcName = escapeHtml(c.service || c.service_name || 'Google Cloud');
     const api = escapeHtml(c.api || '');
     const title = escapeHtml(c.title || '');
-    const slug = encodeURIComponent(String(c.slug || c.id || ''));
+    const changeUrl = buildCanonicalChangeUrl(c);
     const summary = escapeHtml(c.summary || '');
     const impact = (c.impact || 'low').toUpperCase();
 
@@ -198,7 +199,7 @@ export function renderWeeklyDigestHtml(changes: any[], weekLabel?: string): stri
             </tr>
           </table>
           <h3 style="font-size: 14.5px; font-weight: 600; color: #1a73e8; margin: 0 0 6px 0; line-height: 1.4;">
-            <a href="https://google-cloud-radar.com/changes/${slug}" target="_blank" style="color: #1a73e8; text-decoration: none;">
+            <a href="${changeUrl}" target="_blank" style="color: #1a73e8; text-decoration: none;">
               ${title}
             </a>
           </h3>
@@ -354,13 +355,13 @@ export function renderWeeklyDigestText(changes: any[], weekLabel?: string): stri
     for (const c of breakingChanges.slice(0, 10)) {
       const svcName = c.service || c.service_name || 'Google Cloud';
       const title = c.title || 'Breaking API Change';
-      const slug = encodeURIComponent(String(c.slug || c.id || ''));
+      const changeUrl = buildCanonicalChangeUrl(c);
       lines.push(`* [${svcName}] ${title}`);
       if (c.summary) lines.push(`  ${c.summary}`);
       if (Array.isArray(c.breaking_reasons) && c.breaking_reasons.length > 0) {
         lines.push(`  Reason: ${c.breaking_reasons[0]}`);
       }
-      lines.push(`  Details: https://google-cloud-radar.com/changes/${slug}`);
+      lines.push(`  Details: ${changeUrl}`);
       lines.push('');
     }
   }
@@ -371,10 +372,10 @@ export function renderWeeklyDigestText(changes: any[], weekLabel?: string): stri
     for (const c of nonBreakingChanges.slice(0, 10)) {
       const svcName = c.service || c.service_name || 'Google Cloud';
       const title = c.title || 'API Update';
-      const slug = encodeURIComponent(String(c.slug || c.id || ''));
+      const changeUrl = buildCanonicalChangeUrl(c);
       lines.push(`* [${svcName}] ${title}`);
       if (c.summary) lines.push(`  ${c.summary}`);
-      lines.push(`  Details: https://google-cloud-radar.com/changes/${slug}`);
+      lines.push(`  Details: ${changeUrl}`);
       lines.push('');
     }
   }
