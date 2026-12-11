@@ -1,0 +1,28 @@
+{
+  "id": "2026-12-11-discoveryengine-v1",
+  "date": "2026-12-11",
+  "api": "discoveryengine.v1",
+  "service": "Vertex AI Agent Builder",
+  "title": "AlphaEvolveProgram now includes sequenceNumber",
+  "summary": "The `GoogleCloudDiscoveryengineV1alphaAlphaEvolveProgram` schema now exposes a read-only `sequenceNumber` property, providing insight into the program's creation order within an experiment.",
+  "details": "Developers can now retrieve the `sequenceNumber` field on `GoogleCloudDiscoveryengineV1alphaAlphaEvolveProgram` resources. This new `output only` string field (formatted as an int64) indicates the program's position in its experiment's creation order, starting at 1 and unique within the experiment. This addition offers valuable context for understanding and managing experimental programs.",
+  "impact": "low",
+  "breaking": false,
+  "interesting_score": 5,
+  "tags": [
+    "schema",
+    "new-field",
+    "read-only"
+  ],
+  "extracted_methods": [],
+  "target_paths": [
+    "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.description",
+    "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.format",
+    "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.readonly",
+    "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.type"
+  ],
+  "diff_signature": "a92052d7865ae3bd08bef4bb",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-11T03:08:14.782Z"
+}

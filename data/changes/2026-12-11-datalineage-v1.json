@@ -1,0 +1,28 @@
+{
+  "id": "2026-12-11-datalineage-v1",
+  "date": "2026-12-11",
+  "api": "datalineage.v1",
+  "service": "Data Lineage",
+  "title": "Data Lineage Adds Looker Original Integration",
+  "summary": "The Data Lineage API now supports 'LOOKER_ORIGINAL' as a source type and integration. This enhancement allows for more comprehensive lineage tracking of data originating from Looker.",
+  "details": "Developers can now specify `LOOKER_ORIGINAL` in the `integration` enum for `GoogleCloudDatacatalogLineageConfigmanagementV1ConfigIngestionIngestionRuleIntegrationSelector` and in the `sourceType` enum for `GoogleCloudDatacatalogLineageV1Origin`. This addition enables better visibility and tracking of data assets and processes that originate from Looker, improving your overall data governance capabilities.",
+  "impact": "low",
+  "breaking": false,
+  "interesting_score": 5,
+  "tags": [
+    "lineage",
+    "integration",
+    "looker"
+  ],
+  "extracted_methods": [],
+  "target_paths": [
+    "schemas.googleclouddatacataloglineageconfigmanagementv1configingestioningestionruleintegrationselector.properties.integration.enum[5]",
+    "schemas.googleclouddatacataloglineageconfigmanagementv1configingestioningestionruleintegrationselector.properties.integration.enumdescriptions[5]",
+    "schemas.googleclouddatacataloglineagev1origin.properties.sourcetype.enum[10]",
+    "schemas.googleclouddatacataloglineagev1origin.properties.sourcetype.enumdescriptions[10]"
+  ],
+  "diff_signature": "6aa0f766d78b19f58f7a1407",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-11T03:08:14.770Z"
+}
