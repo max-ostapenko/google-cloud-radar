@@ -1,5 +1,107 @@
 [
   {
+    "id": "2026-12-11-discoveryengine-v1beta",
+    "date": "2026-12-11",
+    "api": "discoveryengine.v1beta",
+    "service": "Vertex AI Agent Builder",
+    "title": "AlphaEvolveProgram gains sequenceNumber",
+    "summary": "The `GoogleCloudDiscoveryengineV1alphaAlphaEvolveProgram` schema now includes an output-only `sequenceNumber` field, providing insight into the program's order within an experiment.",
+    "impact": "low",
+    "breaking": false,
+    "interesting_score": 5,
+    "tags": [
+      "schema",
+      "new-field"
+    ],
+    "extracted_methods": [],
+    "target_paths": [
+      "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.description",
+      "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.format",
+      "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.readonly",
+      "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.type"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-11T03:08:14.801Z"
+  },
+  {
+    "id": "2026-12-11-discoveryengine-v1alpha",
+    "date": "2026-12-11",
+    "api": "discoveryengine.v1alpha",
+    "service": "Vertex AI Agent Builder",
+    "title": "AlphaEvolveProgram Gains Sequence Number",
+    "summary": "The `AlphaEvolveProgram` schema in Discovery Engine now includes a new read-only `sequenceNumber` property, providing insight into its creation order within an experiment.",
+    "impact": "low",
+    "breaking": false,
+    "interesting_score": 4,
+    "tags": [
+      "schema",
+      "metadata"
+    ],
+    "extracted_methods": [],
+    "target_paths": [
+      "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.description",
+      "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.format",
+      "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.readonly",
+      "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.type"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-11T03:08:14.791Z"
+  },
+  {
+    "id": "2026-12-11-discoveryengine-v1",
+    "date": "2026-12-11",
+    "api": "discoveryengine.v1",
+    "service": "Vertex AI Agent Builder",
+    "title": "AlphaEvolveProgram now includes sequenceNumber",
+    "summary": "The `GoogleCloudDiscoveryengineV1alphaAlphaEvolveProgram` schema now exposes a read-only `sequenceNumber` property, providing insight into the program's creation order within an experiment.",
+    "impact": "low",
+    "breaking": false,
+    "interesting_score": 5,
+    "tags": [
+      "schema",
+      "new-field",
+      "read-only"
+    ],
+    "extracted_methods": [],
+    "target_paths": [
+      "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.description",
+      "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.format",
+      "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.readonly",
+      "schemas.googleclouddiscoveryenginev1alphaalphaevolveprogram.properties.sequencenumber.type"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-11T03:08:14.782Z"
+  },
+  {
+    "id": "2026-12-11-datalineage-v1",
+    "date": "2026-12-11",
+    "api": "datalineage.v1",
+    "service": "Data Lineage",
+    "title": "Data Lineage Adds Looker Original Integration",
+    "summary": "The Data Lineage API now supports 'LOOKER_ORIGINAL' as a source type and integration. This enhancement allows for more comprehensive lineage tracking of data originating from Looker.",
+    "impact": "low",
+    "breaking": false,
+    "interesting_score": 5,
+    "tags": [
+      "lineage",
+      "integration",
+      "looker"
+    ],
+    "extracted_methods": [],
+    "target_paths": [
+      "schemas.googleclouddatacataloglineageconfigmanagementv1configingestioningestionruleintegrationselector.properties.integration.enum[5]",
+      "schemas.googleclouddatacataloglineageconfigmanagementv1configingestioningestionruleintegrationselector.properties.integration.enumdescriptions[5]",
+      "schemas.googleclouddatacataloglineagev1origin.properties.sourcetype.enum[10]",
+      "schemas.googleclouddatacataloglineagev1origin.properties.sourcetype.enumdescriptions[10]"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-11T03:08:14.770Z"
+  },
+  {
     "id": "2026-12-10-datastream-v1",
     "date": "2026-12-10",
     "api": "datastream.v1",
