@@ -1,0 +1,27 @@
+{
+  "id": "2026-12-11-connectors-v1",
+  "date": "2026-12-11",
+  "api": "connectors.v1",
+  "service": "Integration Connectors",
+  "title": "Connectors API: Resource names now client-settable during creation",
+  "summary": "The `name` property for `Connection`, `EndpointAttachment`, `ManagedZone`, and `RegionalSettings` resources is no longer marked as read-only. This likely enables clients to specify these names during resource creation.",
+  "details": "The `readOnly: true` flag has been removed from the `name` property of `Connection`, `EndpointAttachment`, `ManagedZone`, and `RegionalSettings` schemas. This change indicates that these resource names, which were previously described as server-generated and not modifiable by clients, can now likely be specified by developers during the creation of these resources. This corrects a potential discrepancy where clients might have been prevented from providing resource names, aligning with common resource management patterns.",
+  "impact": "medium",
+  "breaking": false,
+  "interesting_score": 6,
+  "tags": [
+    "schema",
+    "resource management"
+  ],
+  "extracted_methods": [],
+  "target_paths": [
+    "schemas.connection.properties.name.readonly",
+    "schemas.endpointattachment.properties.name.readonly",
+    "schemas.managedzone.properties.name.readonly",
+    "schemas.regionalsettings.properties.name.readonly"
+  ],
+  "diff_signature": "c0d1edb971de8a230a44a7c0",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-11T21:47:47.851Z"
+}
