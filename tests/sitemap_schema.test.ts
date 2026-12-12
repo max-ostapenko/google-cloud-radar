@@ -159,4 +159,48 @@ describe('Sitemap and Schema Indexing Integration', () => {
       expect(Array.isArray(collectionPage!.mainEntity?.itemListElement)).toBe(true);
     }
   });
+
+  it('firebase.json includes 301 redirects for legacy service and feed URLs, and robots.txt disallows /cdn-cgi/', () => {
+    const firebasePath = path.resolve(REPO_ROOT, 'web/firebase.json');
+    const firebaseConfig = JSON.parse(fs.readFileSync(firebasePath, 'utf-8'));
+    const redirects: Array<{ source?: string; destination: string; type: number }> =
+      firebaseConfig.hosting.redirects;
+
+    const expectedRedirects = [
+      ['/services/admin-sdk-directory/feed.json', '/services/admin-sdk/feed.json'],
+      ['/services/looker/feed.json', '/services/looker-core/feed.json'],
+      ['/services/youtube/feed.json', '/services/youtube-data-api/feed.json'],
+      ['/services/vertex-ai-search-and-conversation/feed.json', '/services/vertex-ai-agent-builder/feed.json'],
+      ['/services/android-publisher-api/feed.json', '/services/android-publisher/feed.json'],
+      ['/services/android-publisher-api*', '/services/android-publisher'],
+      ['/services/gmail/feed.json', '/services/gmail-api/feed.json'],
+      ['/services/gmail', '/services/gmail-api'],
+      ['/services/admin-sdk-data-transfer*', '/services/admin-sdk'],
+      ['/services/agent-platform-api*', '/services/vertex-ai-agent-builder'],
+      ['/services/app-optimize*', '/'],
+    ];
+
+    for (const [source, destination] of expectedRedirects) {
+      const rule = redirects.find((r) => r.source === source);
+      expect(rule, `Missing redirect for ${source}`).toBeDefined();
+      expect(rule!.destination).toBe(destination);
+      expect(rule!.type).toBe(301);
+    }
+
+    const adminFeedIdx = redirects.findIndex((r) => r.source === '/services/admin-sdk-directory/feed.json');
+    const adminWildIdx = redirects.findIndex((r) => r.source === '/services/admin-sdk-directory*');
+    expect(adminFeedIdx).toBeLessThan(adminWildIdx);
+
+    const vertexFeedIdx = redirects.findIndex(
+      (r) => r.source === '/services/vertex-ai-search-and-conversation/feed.json'
+    );
+    const vertexWildIdx = redirects.findIndex(
+      (r) => r.source === '/services/vertex-ai-search-and-conversation*'
+    );
+    expect(vertexFeedIdx).toBeLessThan(vertexWildIdx);
+
+    const robotsPath = path.resolve(REPO_ROOT, 'web/public/robots.txt');
+    const robotsContent = fs.readFileSync(robotsPath, 'utf-8');
+    expect(robotsContent).toContain('Disallow: /cdn-cgi/');
+  });
 });

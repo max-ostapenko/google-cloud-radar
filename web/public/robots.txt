@@ -1,6 +1,7 @@
 # Default Crawlers
 User-agent: *
 Allow: /
+Disallow: /cdn-cgi/
 
 # Dedicated AI Search & Agent Directives
 User-agent: GPTBot

@@ -22,6 +22,11 @@
         "type": 302
       },
       {
+        "source": "/services/looker/feed.json",
+        "destination": "/services/looker-core/feed.json",
+        "type": 301
+      },
+      {
         "source": "/services/looker",
         "destination": "/services/looker-core",
         "type": 301
@@ -52,13 +57,33 @@
         "type": 301
       },
       {
+        "source": "/services/admin-sdk-directory/feed.json",
+        "destination": "/services/admin-sdk/feed.json",
+        "type": 301
+      },
+      {
         "source": "/services/admin-sdk-directory*",
         "destination": "/services/admin-sdk",
         "type": 301
       },
       {
+        "source": "/services/admin-sdk-data-transfer*",
+        "destination": "/services/admin-sdk",
+        "type": 301
+      },
+      {
+        "source": "/services/youtube/feed.json",
+        "destination": "/services/youtube-data-api/feed.json",
+        "type": 301
+      },
+      {
         "source": "/services/youtube",
         "destination": "/services/youtube-data-api",
+        "type": 301
+      },
+      {
+        "source": "/services/vertex-ai-search-and-conversation/feed.json",
+        "destination": "/services/vertex-ai-agent-builder/feed.json",
         "type": 301
       },
       {
@@ -72,8 +97,38 @@
         "type": 301
       },
       {
+        "source": "/services/android-publisher-api/feed.json",
+        "destination": "/services/android-publisher/feed.json",
+        "type": 301
+      },
+      {
+        "source": "/services/android-publisher-api*",
+        "destination": "/services/android-publisher",
+        "type": 301
+      },
+      {
         "source": "/services/google-play-android-developer-api*",
         "destination": "/services/android-publisher",
+        "type": 301
+      },
+      {
+        "source": "/services/gmail/feed.json",
+        "destination": "/services/gmail-api/feed.json",
+        "type": 301
+      },
+      {
+        "source": "/services/gmail",
+        "destination": "/services/gmail-api",
+        "type": 301
+      },
+      {
+        "source": "/services/agent-platform-api*",
+        "destination": "/services/vertex-ai-agent-builder",
+        "type": 301
+      },
+      {
+        "source": "/services/app-optimize*",
+        "destination": "/",
         "type": 301
       },
       {
