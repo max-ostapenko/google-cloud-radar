@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import * as feed_writer from '../scripts/feed_writer.ts';
+import { parseModelJson } from '../scripts/llm_client.ts';
 import * as seed_prod_firestore from '../scripts/seed_prod_firestore.ts';
 import * as update_disco from '../scripts/update_disco.ts';
 
@@ -307,5 +308,42 @@ describe('compareRevisions', () => {
 
     const seeded = seed_prod_firestore.parseJsonChangeFile(jsonPath);
     expect(seeded.breaking_reasons).toEqual(["Removed parameter 'maxResults' from method"]);
+  });
+
+  it('prevents path traversal slugs, strips undeclared model fields, and normalizes impact enum', () => {
+    const rawModel = JSON.stringify({
+      api: 'bigquery.v2',
+      service_name: 'BigQuery',
+      title: 'Title',
+      summary: 'Summary',
+      details: 'Details',
+      impact: 'high',
+      breaking: false,
+      tags: ['bigquery'],
+      interesting_score: 6,
+      id: '../../outside',
+      slug: '../evil',
+    });
+    const parsed = parseModelJson(rawModel);
+    expect(parsed.id).toBeUndefined();
+    expect(parsed.slug).toBeUndefined();
+
+    expect(() => feed_writer.resolveContainedJsonPath(path.join(TMP_DATA_DIR, 'changes'), '../../evil')).toThrow();
+    expect(() => feed_writer.resolveContainedJsonPath(path.join(TMP_DATA_DIR, 'changes'), 'a/b')).toThrow();
+
+    const writtenSlug = feed_writer.writeInsight(
+      makeInsight('bigquery.v2', 6, false, {
+        id: '../../outside',
+        slug: '../evil',
+        impact: '<img src=x onerror=alert(1)>',
+      }),
+      '2026-12-13',
+      TMP_DATA_DIR
+    );
+    expect(writtenSlug).toBe('2026-12-13-bigquery-v2');
+    const saved = JSON.parse(
+      fs.readFileSync(path.join(TMP_DATA_DIR, 'changes/2026-12-13-bigquery-v2.json'), 'utf-8')
+    );
+    expect(saved.impact).toBe('low');
   });
 });

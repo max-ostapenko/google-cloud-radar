@@ -169,7 +169,8 @@ export function renderWeeklyDigestHtml(changes: any[], weekLabel?: string): stri
     const title = escapeHtml(c.title || '');
     const changeUrl = buildCanonicalChangeUrl(c);
     const summary = escapeHtml(c.summary || '');
-    const impact = (c.impact || 'low').toUpperCase();
+    const rawImpact = String(c.impact || 'low').trim().toUpperCase();
+    const impact = rawImpact === 'HIGH' || rawImpact === 'MEDIUM' || rawImpact === 'LOW' ? rawImpact : 'LOW';
 
     let badgeStyle = 'background-color: #f1f3f4; color: #5f6368; border: 1px solid #dadce0;';
     if (impact === 'HIGH') {
@@ -178,7 +179,7 @@ export function renderWeeklyDigestHtml(changes: any[], weekLabel?: string): stri
       badgeStyle = 'background-color: #e8f0fe; color: #1967d2; border: 1px solid #d2e3fc;';
     }
 
-    const badgeText = `${impact} IMPACT`;
+    const badgeText = escapeHtml(`${impact} IMPACT`);
     const methods = c.extracted_methods || [];
     const methodsChip = methods.length > 0
       ? `<span style='font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; background: #f1f3f4; color: #3c4043; padding: 2px 6px; border-radius: 4px; margin-left: 6px;'>+${methods.length} methods</span>`

@@ -254,4 +254,23 @@ describe('dispatch_weekly_digest', () => {
     expect(html).toContain('Unsubscribe');
     expect(html).toContain('https://google-cloud-radar.com/changes/2026-12-06-bigquery#version=v2');
   });
+
+  it('normalizes and escapes untrusted impact values in weekly digest HTML', () => {
+    const html = renderWeeklyDigestHtml(
+      [
+        {
+          slug: '2026-12-06-bigquery-v2',
+          service: 'BigQuery',
+          api: 'bigquery.v2',
+          title: 'BigQuery update',
+          summary: 'Summary text',
+          impact: '<img src=x onerror=alert(1)>',
+          breaking: false,
+        },
+      ],
+      'Week of December 6, 2026'
+    );
+    expect(html).not.toContain('<img src=x');
+    expect(html).toContain('LOW IMPACT');
+  });
 });

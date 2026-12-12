@@ -223,7 +223,7 @@ export function parseSchemaPropertyPath(parts: string[]): ParsedSchemaPropertyPa
 
 export type Aip203Marker = 'REQUIRED' | 'IMMUTABLE' | 'OUTPUT_ONLY';
 
-const AIP203_LEADING_RE = /^(Required|Optional|Immutable|Output only|Input only|Identifier)\.\s*/i;
+const AIP203_LEADING_RE = /^(?:\[\s*(Required|Optional|Immutable|Output only|Input only|Identifier)\s*\]|(Required|Optional|Immutable|Output only|Input only|Identifier)\s*[.:])\s*/i;
 
 const AIP203_MARKER_LABELS: Record<Aip203Marker, string> = {
   REQUIRED: 'Required',
@@ -240,7 +240,7 @@ export function extractAip203Markers(description: unknown): Set<Aip203Marker> {
     const match = remaining.match(AIP203_LEADING_RE);
     if (!match) break;
 
-    const token = match[1].toLowerCase();
+    const token = (match[1] || match[2] || '').toLowerCase();
     if (token === 'required') markers.add('REQUIRED');
     else if (token === 'immutable') markers.add('IMMUTABLE');
     else if (token === 'output only') markers.add('OUTPUT_ONLY');
@@ -430,6 +430,12 @@ export function detectBreakingChanges(
             for (const reason of detectAip203BreakingReasons(p, '', newVal)) {
               addReason(reason);
             }
+          } else if (oldPrefixes.has(`schemas.${schemaProp.schemaName}`)) {
+            for (const reason of detectAip203BreakingReasons(p, '', newVal)) {
+              if (reason.includes('became Required (AIP-203)')) {
+                addReason(reason);
+              }
+            }
           }
         }
       } else {
@@ -438,6 +444,18 @@ export function detectBreakingChanges(
           if (oldPrefixes.has(paramProp.paramPrefix)) {
             for (const reason of detectAip203BreakingReasons(p, '', newVal)) {
               addReason(reason);
+            }
+          } else if (parts.includes('methods')) {
+            const mIdx = parts.indexOf('methods');
+            if (parts.length > mIdx + 1) {
+              const methodPrefix = parts.slice(0, mIdx + 2).join('.');
+              if (oldPrefixes.has(methodPrefix)) {
+                for (const reason of detectAip203BreakingReasons(p, '', newVal)) {
+                  if (reason.includes('became Required (AIP-203)')) {
+                    addReason(reason);
+                  }
+                }
+              }
             }
           }
         }

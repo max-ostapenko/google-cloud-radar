@@ -16,6 +16,37 @@ export const DEFAULT_CHANGES_DIR = path.join(DEFAULT_DATA_DIR, 'changes');
 export const DEFAULT_INDEX_PATH = path.join(DEFAULT_DATA_DIR, 'index.json');
 
 export const INTERESTING_SCORE_THRESHOLD = 3;
+export const ALLOWED_IMPACTS = new Set(['low', 'medium', 'high']);
+const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
+
+export function normalizeImpact(val: unknown): 'low' | 'medium' | 'high' {
+  const normalized = String(val || 'low').trim().toLowerCase();
+  return ALLOWED_IMPACTS.has(normalized) ? (normalized as 'low' | 'medium' | 'high') : 'low';
+}
+
+export function sanitizeChangeSlug(rawSlug: unknown, fallbackSlug: string): string {
+  const candidate = typeof rawSlug === 'string' ? rawSlug.trim() : '';
+  if (candidate && SAFE_SLUG_RE.test(candidate)) {
+    return candidate;
+  }
+  const fallback = String(fallbackSlug || '').trim();
+  if (fallback && SAFE_SLUG_RE.test(fallback)) {
+    return fallback;
+  }
+  throw new Error(`Invalid change slug: '${candidate || fallback}'`);
+}
+
+export function resolveContainedJsonPath(changesDir: string, slug: string): string {
+  if (!SAFE_SLUG_RE.test(slug)) {
+    throw new Error(`Unsafe change slug rejected: '${slug}'`);
+  }
+  const baseDir = path.resolve(changesDir);
+  const resolved = path.resolve(baseDir, `${slug}.json`);
+  if (!resolved.startsWith(`${baseDir}${path.sep}`)) {
+    throw new Error(`Path traversal rejected for slug: '${slug}'`);
+  }
+  return resolved;
+}
 
 export function slugify(s: string): string {
   return s
@@ -70,9 +101,9 @@ export function getRecentFeedEntries(
   for (const entry of apiEntries) {
     const entryDate = entry.date;
     const slug = entry.slug || entry.id;
-    if (!slug || !entryDate) continue;
+    if (!slug || !entryDate || !SAFE_SLUG_RE.test(String(slug))) continue;
 
-    const jsonPath = path.join(changesDir, `${slug}.json`);
+    const jsonPath = resolveContainedJsonPath(changesDir, String(slug));
     if (!fs.existsSync(jsonPath)) continue;
 
     try {
@@ -157,7 +188,7 @@ export function writeInsight(
   const title = insight.title || `${serviceName} API Update`;
   const summary = insight.summary || '';
   const details = insight.details || summary;
-  const impact = String(insight.impact || 'low').toLowerCase();
+  const impact = normalizeImpact(insight.impact);
   const breaking = Boolean(insight.breaking);
   let tags = insight.tags || [];
   if (typeof tags === 'string') tags = [tags];
@@ -176,11 +207,12 @@ export function writeInsight(
     : [];
   const rawBreakingReasons = Array.isArray(insight.breaking_reasons) ? insight.breaking_reasons : [];
 
-  let finalSlug = insight.id || insight.slug || baseSlug;
-  let filePath = path.join(changesDir, `${finalSlug}.json`);
+  const hasExplicitSlug = typeof insight.id === 'string' || typeof insight.slug === 'string';
+  let finalSlug = sanitizeChangeSlug(insight.id || insight.slug, baseSlug);
+  let filePath = resolveContainedJsonPath(changesDir, finalSlug);
 
   // Detect whether this is an update to an existing record or a distinct change on the same date (793bacc5)
-  if (!insight.id && !insight.slug && fs.existsSync(filePath)) {
+  if (!hasExplicitSlug && fs.existsSync(filePath)) {
     let existingDoc: Record<string, any> = {};
     try {
       existingDoc = JSON.parse(fs.readFileSync(filePath, 'utf-8'));

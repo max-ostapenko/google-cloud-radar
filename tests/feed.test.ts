@@ -4,6 +4,8 @@ import {
   enrichWithSiblingVersions,
   getLocalFeedEntries,
   getPublishedTimestamp,
+  isSafeMarkdownUrl,
+  renderSafeMarkdown,
   type FeedEntry,
   type FeedEntryMeta,
 } from '../web/src/lib/feed';
@@ -146,5 +148,27 @@ describe('Feed ISO Timestamps and Published Timestamp Helper', () => {
     expect(deduplicated).toHaveLength(1);
     expect(deduplicated[0].generated_at).toBe('2026-11-20T22:11:41.921Z');
     expect(getPublishedTimestamp(deduplicated[0]).toISOString()).toBe('2026-11-20T22:11:41.921Z');
+  });
+
+  it('renderSafeMarkdown strips unsafe link and image schemes while preserving valid URLs', () => {
+    expect(isSafeMarkdownUrl('javascript:alert(1)')).toBe(false);
+    expect(isSafeMarkdownUrl('  JaVaScRiPt:alert(1)')).toBe(false);
+    expect(isSafeMarkdownUrl('data:text/html,<script>alert(1)</script>')).toBe(false);
+    expect(isSafeMarkdownUrl('vbscript:msgbox(1)')).toBe(false);
+    expect(isSafeMarkdownUrl('https://cloud.google.com/bigquery/docs')).toBe(true);
+    expect(isSafeMarkdownUrl('#version=v1')).toBe(true);
+
+    const html = renderSafeMarkdown(
+      [
+        '[click me](javascript:alert(1))',
+        '[also bad](data:text/html;base64,PHNjcmlwdD4=)',
+        '![xss](javascript:alert(2))',
+        '[safe](https://cloud.google.com/bigquery/docs)',
+      ].join(' ')
+    );
+    expect(html).not.toContain('javascript:');
+    expect(html).not.toContain('data:text/html');
+    expect(html).toContain('click me');
+    expect(html).toContain('<a href="https://cloud.google.com/bigquery/docs">safe</a>');
   });
 });
