@@ -1,0 +1,26 @@
+{
+  "id": "2026-12-12-integrations-v1",
+  "date": "2026-12-12",
+  "api": "integrations.v1",
+  "service": "Application Integration",
+  "title": "New Error Code for Application Integration",
+  "summary": "The `CrmlogErrorCode` schema in Application Integration now includes `TEMPORARILY_UNAVAILABLE` for `commonErrorCode`, expanding error handling capabilities.",
+  "details": "Developers working with Application Integration's CRM log error codes will find a new enum value, `TEMPORARILY_UNAVAILABLE`, added to the `commonErrorCode` property within the `CrmlogErrorCode` schema. This provides more granular error reporting for transient issues, allowing for better error classification and retry logic.",
+  "impact": "low",
+  "breaking": false,
+  "interesting_score": 4,
+  "tags": [
+    "enums",
+    "error-handling"
+  ],
+  "extracted_methods": [],
+  "target_paths": [
+    "schemas.crmlogerrorcode.properties.commonerrorcode.enum[63]",
+    "schemas.crmlogerrorcode.properties.commonerrorcode.enumdeprecated[63]",
+    "schemas.crmlogerrorcode.properties.commonerrorcode.enumdescriptions[63]"
+  ],
+  "diff_signature": "25402056bfaaf5543fbf0e3e",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-12T14:12:05.723Z"
+}
