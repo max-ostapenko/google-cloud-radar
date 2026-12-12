@@ -64,10 +64,25 @@ describe('Alert preferences & unsubscribe safety', () => {
     const source = fs.readFileSync(modalPath, 'utf-8');
 
     expect(source).toContain('id="alertsStatusBanner"');
+    expect(source).toContain('id="alertsUnsubscribeConfirmBox"');
+    expect(source).toContain('id="confirmUnsubscribeBtn"');
     expect(source).toContain("urlParams.get('unsubscribe') === 'true'");
     expect(source).toContain('performUnsubscribe');
     expect(source).toContain('loadUserAlertPreferences(user)');
     expect(source).toContain('if (!exists)');
     expect(source).toContain("backdrop.dataset.initialized === 'true'");
+    expect(source).toContain('Select at least one API to watch');
+
+    const subCardSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/components/SubscriptionCard.astro'),
+      'utf-8'
+    );
+    expect(subCardSource).toContain('isFeedSubscribed &&\n          Boolean(prefs.allServices');
+
+    const fbJson = JSON.parse(
+      fs.readFileSync(path.resolve(import.meta.dirname, '../web/firebase.json'), 'utf-8')
+    );
+    const wildcardRule = fbJson.hosting.headers.find((h: any) => h.source === '**');
+    expect(wildcardRule.headers).toContainEqual({ key: 'X-Frame-Options', value: 'DENY' });
   });
 });

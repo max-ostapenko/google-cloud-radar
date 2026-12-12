@@ -295,16 +295,6 @@ export function isChangeWatchedBySubscriber(
         return true;
       }
     }
-
-    // 5. Loose substring matching if token is distinct (length >= 3)
-    if (wSlug && wSlug.length >= 3) {
-      if (changeServiceSlug && (changeServiceSlug.includes(wSlug) || wSlug.includes(changeServiceSlug))) {
-        return true;
-      }
-      if (canonicalSlug && (canonicalSlug.includes(wSlug) || wSlug.includes(canonicalSlug))) {
-        return true;
-      }
-    }
   }
 
   return false;

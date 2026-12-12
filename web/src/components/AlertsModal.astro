@@ -85,6 +85,13 @@ const sortedServices = [...services].sort((a, b) => {
 
     <!-- State 2: Authenticated View (Preferences Manager) -->
     <div id="alertsAuthLoggedIn" class="alerts-logged-in-state" style="display: none;">
+      <div id="alertsUnsubscribeConfirmBox" class="alerts-unsubscribe-confirm" style="display: none;">
+        <p>Confirm turning off all Google Cloud Radar email alerts?</p>
+        <button id="confirmUnsubscribeBtn" class="confirm-unsubscribe-btn" type="button">
+          Confirm Unsubscribe
+        </button>
+      </div>
+
       <!-- User Profile Header -->
       <div class="user-profile-badge">
         <img id="alertsUserAvatar" class="alerts-avatar" src="https://www.gstatic.com/images/branding/product/2x/avatar_square_blue_512dp.png" alt="User Avatar" />
@@ -197,6 +204,8 @@ const sortedServices = [...services].sort((a, b) => {
     const saveBtn = document.getElementById('saveAlertPrefsBtn');
     const saveBtnText = document.getElementById('savePrefsBtnText');
     const turnOffBtn = document.getElementById('turnOffAlertsBtn');
+    const unsubscribeConfirmBox = document.getElementById('alertsUnsubscribeConfirmBox');
+    const confirmUnsubscribeBtn = document.getElementById('confirmUnsubscribeBtn') as HTMLButtonElement | null;
 
     let currentUser: any = null;
     const urlParams = new URLSearchParams(window.location.search);
@@ -234,6 +243,7 @@ const sortedServices = [...services].sort((a, b) => {
       if (prefBreaking) prefBreaking.checked = false;
       if (prefWeekly) prefWeekly.checked = false;
       pendingUnsubscribe = false;
+      if (unsubscribeConfirmBox) unsubscribeConfirmBox.style.display = 'none';
       clearUnsubscribeQueryParam();
       showBanner('You have been unsubscribed from all email alerts.', 'success');
     }
@@ -332,14 +342,22 @@ const sortedServices = [...services].sort((a, b) => {
       });
 
       if (pendingUnsubscribe) {
-        try {
-          await performUnsubscribe(user);
-        } catch (err) {
-          console.error('Failed to unsubscribe', err);
-          showBanner('Could not update your unsubscribe preference. Please try again.', 'error');
-        }
+        if (unsubscribeConfirmBox) unsubscribeConfirmBox.style.display = 'flex';
+        confirmUnsubscribeBtn?.focus();
+      } else if (unsubscribeConfirmBox) {
+        unsubscribeConfirmBox.style.display = 'none';
       }
     }
+
+    confirmUnsubscribeBtn?.addEventListener('click', async () => {
+      if (!currentUser) return;
+      try {
+        await performUnsubscribe(currentUser);
+      } catch (err) {
+        console.error('Failed to unsubscribe', err);
+        showBanner('Could not update your unsubscribe preference. Please try again.', 'error');
+      }
+    });
 
     googleSignInBtn?.addEventListener('click', async () => {
       try {
@@ -350,9 +368,7 @@ const sortedServices = [...services].sort((a, b) => {
         } = await import('../lib/firebase');
         const user = await signInWithGoogle();
         if (user) {
-          if (pendingUnsubscribe) {
-            await performUnsubscribe(user);
-          } else {
+          if (!pendingUnsubscribe) {
             const { exists } = await loadUserAlertPreferences(user);
             if (!exists) {
               // Auto-save default alert subscription only for brand-new users
@@ -385,6 +401,18 @@ const sortedServices = [...services].sort((a, b) => {
         allServices: scopeAll?.checked ?? true,
         watchedServices: watched,
       };
+
+      if (
+        !updatedPrefs.allServices &&
+        updatedPrefs.watchedServices.length === 0 &&
+        (updatedPrefs.breakingAlerts || updatedPrefs.weeklyDigest)
+      ) {
+        showBanner(
+          'Select at least one API to watch, or switch to All Monitored Google Cloud APIs.',
+          'error'
+        );
+        return;
+      }
 
       if (saveBtnText) saveBtnText.textContent = 'Saving...';
       try {
@@ -538,6 +566,35 @@ const sortedServices = [...services].sort((a, b) => {
     border-color: rgba(234, 67, 53, 0.4);
     background-color: rgba(234, 67, 53, 0.12);
     color: var(--google-red);
+  }
+
+  .alerts-unsubscribe-confirm {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(234, 67, 53, 0.35);
+    background-color: rgba(234, 67, 53, 0.08);
+  }
+
+  .alerts-unsubscribe-confirm p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-primary);
+  }
+
+  .confirm-unsubscribe-btn {
+    background-color: var(--google-red);
+    color: #ffffff;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
   }
 
   /* Logged Out View */

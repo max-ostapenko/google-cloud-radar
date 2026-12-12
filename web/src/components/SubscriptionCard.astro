@@ -104,10 +104,10 @@ const isService = variant === 'service';
           return;
         }
 
-        const isWatchingService = Boolean(
-          prefs.allServices || (prefs.watchedServices && prefs.watchedServices.includes(serviceSlug))
-        );
         const isFeedSubscribed = Boolean(prefs.breakingAlerts || prefs.weeklyDigest);
+        const isWatchingService =
+          isFeedSubscribed &&
+          Boolean(prefs.allServices || (prefs.watchedServices && prefs.watchedServices.includes(serviceSlug)));
 
         // Hide banner if user is already subscribed
         if (variant === 'feed' && isFeedSubscribed) {
