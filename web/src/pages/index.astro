@@ -220,12 +220,8 @@ const schemaData = {
 
       <div class="feed-actions-group">
         <span class="feed-results-count" id="feed-results-count">{count30d} updates</span>
-        <button class="feed-alerts-cta-btn" id="feed-alerts-cta-btn" type="button" title="Email Alerts for Breaking Changes">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
-          <span id="feed-alerts-cta-text">Get Alerts</span>
+        <button class="reset-filters-btn" id="reset-filters-btn" type="button" style="display: none;" title="Reset all filters">
+          Reset
         </button>
         <button class="share-view-btn" id="share-view-btn" title="Copy shareable link to this view">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
@@ -242,10 +238,6 @@ const schemaData = {
     if (localStorage.getItem('gcr_alerts_subscribed') === 'true') {
       const hero = document.getElementById('feedHeroBanner');
       if (hero) hero.style.display = 'none';
-      const cta = document.getElementById('feed-alerts-cta-btn');
-      if (cta) cta.classList.add('is-subscribed');
-      const ctaText = document.getElementById('feed-alerts-cta-text');
-      if (ctaText) ctaText.textContent = 'Alerts Active';
     }
   </script>
 
@@ -350,14 +342,41 @@ const schemaData = {
   const cards = document.querySelectorAll('.change-card') as NodeListOf<HTMLElement>;
   const monthSections = document.querySelectorAll('.month-section') as NodeListOf<HTMLElement>;
   const feedResultsCount = document.getElementById('feed-results-count');
+  const resetFiltersBtn = document.getElementById('reset-filters-btn');
   const noResults = document.getElementById('no-results');
   const clearBtn = document.getElementById('clear-search-btn');
 
   // Merged Hero Banner Elements
   const heroBanner = document.getElementById('feedHeroBanner');
   const heroSubscribeBtn = document.getElementById('heroSubscribeBtn');
-  const feedAlertsBtn = document.getElementById('feed-alerts-cta-btn');
-  const feedAlertsText = document.getElementById('feed-alerts-cta-text');
+
+  interface CardRecord {
+    el: HTMLElement;
+    slug: string;
+    breaking: boolean;
+    impact: string;
+    date: string;
+    sectionIndex: number;
+    visible: boolean;
+  }
+
+  const sectionVisible: boolean[] = [];
+  const cardRecords: CardRecord[] = [];
+  monthSections.forEach((section, sectionIndex) => {
+    sectionVisible.push(section.style.display !== 'none');
+    const sectionCards = section.querySelectorAll('.change-card') as NodeListOf<HTMLElement>;
+    sectionCards.forEach((el) => {
+      cardRecords.push({
+        el,
+        slug: el.getAttribute('data-slug') || '',
+        breaking: el.getAttribute('data-breaking') === 'true',
+        impact: el.getAttribute('data-impact') || '',
+        date: el.getAttribute('data-date') || '',
+        sectionIndex,
+        visible: el.style.display !== 'none',
+      });
+    });
+  });
 
   // Timeline Dropdown Elements
   const timelineDropdownWrapper = document.getElementById('timelineDropdownWrapper');
@@ -428,10 +447,6 @@ const schemaData = {
   // Check subscriber status immediately to prevent CLS
   if (localStorage.getItem('gcr_alerts_subscribed') === 'true') {
     if (heroBanner) heroBanner.style.display = 'none';
-    if (feedAlertsBtn) {
-      feedAlertsBtn.classList.add('is-subscribed');
-      if (feedAlertsText) feedAlertsText.textContent = 'Alerts Active';
-    }
   }
 
   // Lazy MiniSearch initialization (avoids synchronous 249-card indexing on initial load)
@@ -590,27 +605,23 @@ const schemaData = {
     const impactCounts: Record<string, number> = { all: 0, 'high-impact': 0, breaking: 0 };
     const timelineCounts: Record<string, number> = { '30d': 0, '60d': 0, '90d': 0, all: 0 };
 
-    cards.forEach((card) => {
-      const slug = card.getAttribute('data-slug') || '';
-      const cardBreaking = card.getAttribute('data-breaking') === 'true';
-      const cardImpact = card.getAttribute('data-impact') || '';
-      const cardDate = card.getAttribute('data-date') || '';
+    for (let i = 0; i < cardRecords.length; i++) {
+      const card = cardRecords[i];
+      if (matchedIds !== null && !matchedIds.has(card.slug)) continue;
 
-      const matchesSearch = matchedIds !== null ? matchedIds.has(slug) : true;
-      if (!matchesSearch) return;
+      const cardDate = card.date;
 
       // 1. Impact Facets (given currently active timeline + search):
-      const inActiveTimeline = cardDate >= rangeActive.minDate && cardDate <= rangeActive.maxDate;
-      if (inActiveTimeline) {
+      if (cardDate >= rangeActive.minDate && cardDate <= rangeActive.maxDate) {
         impactCounts['all']++;
-        if (cardImpact === 'high') impactCounts['high-impact']++;
-        if (cardBreaking) impactCounts['breaking']++;
+        if (card.impact === 'high') impactCounts['high-impact']++;
+        if (card.breaking) impactCounts['breaking']++;
       }
 
       // 2. Timeline Facets (given currently active impact + search):
       let matchesActiveImpact = true;
-      if (activeImpact === 'breaking') matchesActiveImpact = cardBreaking;
-      else if (activeImpact === 'high-impact') matchesActiveImpact = cardImpact === 'high';
+      if (activeImpact === 'breaking') matchesActiveImpact = card.breaking;
+      else if (activeImpact === 'high-impact') matchesActiveImpact = card.impact === 'high';
 
       if (matchesActiveImpact) {
         if (cardDate >= range30.minDate && cardDate <= range30.maxDate) timelineCounts['30d']++;
@@ -618,27 +629,38 @@ const schemaData = {
         if (cardDate >= range90.minDate && cardDate <= range90.maxDate) timelineCounts['90d']++;
         timelineCounts['all']++;
       }
-    });
+    }
 
     return { impactCounts, timelineCounts };
   }
 
-  function updateUrlState() {
-    const params = new URLSearchParams();
-    if (activeTimeline !== '30d') params.set('timeline', activeTimeline);
-    if (activeImpact !== 'all') params.set('impact', activeImpact);
-    if (searchQuery.trim()) params.set('q', searchQuery.trim());
-    const queryString = params.toString();
-    const newUrl = queryString ? `${window.location.pathname}?${queryString}` : window.location.pathname;
-    history.replaceState(null, '', newUrl);
+  let urlSyncTimer: number | undefined;
+  function updateUrlState(immediate = true) {
+    const sync = () => {
+      const params = new URLSearchParams();
+      if (activeTimeline !== '30d') params.set('timeline', activeTimeline);
+      if (activeImpact !== 'all') params.set('impact', activeImpact);
+      if (searchQuery.trim()) params.set('q', searchQuery.trim());
+      const queryString = params.toString();
+      const newUrl = queryString ? `${window.location.pathname}?${queryString}` : window.location.pathname;
+      history.replaceState(null, '', newUrl);
+    };
+    window.clearTimeout(urlSyncTimer);
+    if (immediate) {
+      sync();
+    } else {
+      urlSyncTimer = window.setTimeout(sync, 250);
+    }
   }
 
-  function applyFilters() {
+  function applyFilters(options: { immediateUrlSync?: boolean } = {}) {
+    const { immediateUrlSync = true } = options;
     let matchedIds: Set<string> | null = null;
-    const isSearching = searchQuery.trim().length > 0;
+    const trimmedQuery = searchQuery.trim();
+    const isSearching = trimmedQuery.length > 0;
 
     if (isSearching) {
-      const searchResults = getMiniSearch().search(searchQuery.trim(), {
+      const searchResults = getMiniSearch().search(trimmedQuery, {
         fuzzy: 0.25,
         prefix: true,
       });
@@ -647,56 +669,56 @@ const schemaData = {
 
     const { minDate, maxDate } = getDateRangeForTimeline(activeTimeline);
     let totalMatchingCount = 0;
+    const sectionVisibleCounts = new Array<number>(monthSections.length).fill(0);
 
     // Reset keyboard selection on filter/search change
-    focusedCardIndex = -1;
-    cards.forEach((c) => c.classList.remove('keyboard-focused'));
+    if (focusedCardIndex !== -1) {
+      focusedCardIndex = -1;
+      cards.forEach((c) => c.classList.remove('keyboard-focused'));
+    }
 
-    cards.forEach((card) => {
-      const slug = card.getAttribute('data-slug') || '';
-      const cardBreaking = card.getAttribute('data-breaking') === 'true';
-      const cardImpact = card.getAttribute('data-impact');
-      const cardDate = card.getAttribute('data-date') || '';
+    for (let i = 0; i < cardRecords.length; i++) {
+      const card = cardRecords[i];
+      const matchesDate = card.date >= minDate && card.date <= maxDate;
 
-      // Date Range Match
-      const matchesDate = cardDate >= minDate && cardDate <= maxDate;
-
-      // Impact Match
       let matchesImpact = true;
       if (activeImpact === 'breaking') {
-        matchesImpact = cardBreaking;
+        matchesImpact = card.breaking;
       } else if (activeImpact === 'high-impact') {
-        matchesImpact = cardImpact === 'high';
+        matchesImpact = card.impact === 'high';
       }
 
-      // MiniSearch Match
-      let matchesSearch = true;
-      if (matchedIds !== null) {
-        matchesSearch = matchedIds.has(slug);
-      }
+      const matchesSearch = matchedIds !== null ? matchedIds.has(card.slug) : true;
+      const shouldShow = matchesDate && matchesImpact && matchesSearch;
 
-      if (matchesDate && matchesImpact && matchesSearch) {
-        card.style.display = 'block';
+      if (shouldShow) {
         totalMatchingCount++;
-      } else {
-        card.style.display = 'none';
+        sectionVisibleCounts[card.sectionIndex]++;
       }
-    });
 
-    // Update month section visibility
-    monthSections.forEach((section) => {
-      const sectionCards = section.querySelectorAll('.change-card') as NodeListOf<HTMLElement>;
-      let sectionVisibleCount = 0;
-      sectionCards.forEach((c) => {
-        if (c.style.display !== 'none') sectionVisibleCount++;
-      });
+      if (shouldShow !== card.visible) {
+        card.visible = shouldShow;
+        card.el.style.display = shouldShow ? 'block' : 'none';
+      }
+    }
 
-      section.style.display = sectionVisibleCount > 0 ? 'flex' : 'none';
-    });
+    // Update month section visibility without DOM queries
+    for (let s = 0; s < monthSections.length; s++) {
+      const shouldShowSection = sectionVisibleCounts[s] > 0;
+      if (shouldShowSection !== sectionVisible[s]) {
+        sectionVisible[s] = shouldShowSection;
+        monthSections[s].style.display = shouldShowSection ? 'flex' : 'none';
+      }
+    }
 
-    // Update results indicator
+    // Update results indicator and reset button visibility
     if (feedResultsCount) {
       feedResultsCount.textContent = `${totalMatchingCount} update${totalMatchingCount === 1 ? '' : 's'}`;
+    }
+
+    const hasActiveFilters = activeTimeline !== '30d' || activeImpact !== 'all' || isSearching;
+    if (resetFiltersBtn) {
+      resetFiltersBtn.style.display = hasActiveFilters ? 'inline-flex' : 'none';
     }
 
     if (noResults) {
@@ -706,7 +728,7 @@ const schemaData = {
     const { impactCounts, timelineCounts } = computeFacetedCounts(matchedIds);
     updateTimelineUi(timelineCounts, totalMatchingCount);
     updateImpactUi(impactCounts);
-    updateUrlState();
+    updateUrlState(immediateUrlSync);
   }
 
   // Initial Filter Application
@@ -796,27 +818,37 @@ const schemaData = {
     });
   });
 
-  // Global search input handler
+  // Global search input handler (debounced to avoid main-thread blocking on rapid typing)
+  let searchDebounceTimer: number | undefined;
   if (searchInput) {
     searchInput.addEventListener('input', (e: Event) => {
       searchQuery = (e.target as HTMLInputElement).value;
-      applyFilters();
+      window.clearTimeout(searchDebounceTimer);
+      if (searchQuery.trim() === '') {
+        applyFilters({ immediateUrlSync: false });
+        return;
+      }
+      searchDebounceTimer = window.setTimeout(() => {
+        applyFilters({ immediateUrlSync: false });
+      }, 120);
     });
   }
 
   // Clear / Reset All Filters
-  if (clearBtn) {
-    clearBtn.addEventListener('click', () => {
-      if (searchInput) searchInput.value = '';
-      searchQuery = '';
-      activeTimeline = '30d';
-      activeImpact = 'all';
-      if (customDateFrom) customDateFrom.value = defaultMinDate.toISOString().slice(0, 10);
-      if (customDateTo) customDateTo.value = latestDateStr;
-      closeAllDropdowns();
-      applyFilters();
-    });
+  function resetAllFilters() {
+    window.clearTimeout(searchDebounceTimer);
+    if (searchInput) searchInput.value = '';
+    searchQuery = '';
+    activeTimeline = '30d';
+    activeImpact = 'all';
+    if (customDateFrom) customDateFrom.value = defaultMinDate.toISOString().slice(0, 10);
+    if (customDateTo) customDateTo.value = latestDateStr;
+    closeAllDropdowns();
+    applyFilters({ immediateUrlSync: true });
   }
+
+  clearBtn?.addEventListener('click', resetAllFilters);
+  resetFiltersBtn?.addEventListener('click', resetAllFilters);
 
   // Share View Link handler
   function getShareableUrl(): string {
@@ -851,25 +883,13 @@ const schemaData = {
     window.dispatchEvent(new CustomEvent('open_alerts_modal'));
   });
 
-  feedAlertsBtn?.addEventListener('click', () => {
-    window.dispatchEvent(new CustomEvent('open_alerts_modal'));
-  });
-
   function setSubscribedState(isSubscribed: boolean) {
     if (isSubscribed) {
       localStorage.setItem('gcr_alerts_subscribed', 'true');
       if (heroBanner) heroBanner.style.display = 'none';
-      if (feedAlertsBtn) {
-        feedAlertsBtn.classList.add('is-subscribed');
-        if (feedAlertsText) feedAlertsText.textContent = 'Alerts Active';
-      }
     } else {
       localStorage.removeItem('gcr_alerts_subscribed');
       if (heroBanner) heroBanner.style.display = '';
-      if (feedAlertsBtn) {
-        feedAlertsBtn.classList.remove('is-subscribed');
-        if (feedAlertsText) feedAlertsText.textContent = 'Get Alerts';
-      }
     }
   }
 
@@ -1366,30 +1386,24 @@ const schemaData = {
     border-radius: var(--radius-full);
   }
 
-  .feed-alerts-cta-btn {
+  .reset-filters-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     font-size: 12px;
     font-weight: 600;
-    color: var(--google-blue-text);
-    background-color: var(--google-blue-subtle);
-    border: 1px solid var(--google-blue-border);
+    color: var(--text-secondary);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
     padding: 5px 12px;
     border-radius: var(--radius-full);
     cursor: pointer;
     transition: all 0.15s ease;
   }
 
-  .feed-alerts-cta-btn:hover {
-    background-color: rgba(26, 115, 232, 0.22);
+  .reset-filters-btn:hover {
+    color: var(--google-blue);
     border-color: var(--google-blue);
-  }
-
-  .feed-alerts-cta-btn.is-subscribed {
-    color: var(--google-green-text);
-    background-color: rgba(52, 168, 83, 0.1);
-    border-color: rgba(52, 168, 83, 0.35);
   }
 
   .share-view-btn {

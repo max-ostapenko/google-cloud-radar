@@ -1,6 +1,7 @@
 :root {
   /* Google Developer Theme Tokens (Light Mode Default) */
   --bg-page: #f8f9fa;
+  --bg-canvas: #f1f3f4;
   --bg-surface: #ffffff;
   --bg-surface-elevated: #ffffff;
   --bg-surface-hover: #f1f3f4;
@@ -54,6 +55,56 @@
   
   --header-height: 64px;
   --sidebar-width: 280px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg-page: #121316;
+    --bg-canvas: #1a1c20;
+    --bg-surface: #1e2025;
+    --bg-surface-elevated: #262930;
+    --bg-surface-hover: #2c3038;
+    --bg-surface-active: #353a44;
+    --border-subtle: #3c4043;
+    --border-strong: #5f6368;
+
+    --text-primary: #e8eaed;
+    --text-secondary: #bdc1c6;
+    --text-tertiary: #9aa0a6;
+    --text-muted: #9aa0a6;
+    --text-on-accent: #121316;
+
+    --google-blue: #8ab4f8;
+    --google-blue-text: #aecbfa;
+    --google-blue-hover: #aecbfa;
+    --google-blue-subtle: rgba(138, 180, 248, 0.16);
+    --google-blue-border: rgba(138, 180, 248, 0.4);
+
+    --google-red: #f28b82;
+    --google-red-text: #f6aea9;
+    --google-red-subtle: rgba(242, 139, 130, 0.16);
+    --google-red-border: rgba(242, 139, 130, 0.4);
+
+    --google-green: #81c995;
+    --google-green-text: #a8dab5;
+    --google-green-subtle: rgba(129, 201, 149, 0.16);
+    --google-green-border: rgba(129, 201, 149, 0.4);
+
+    --google-yellow: #fdd663;
+    --google-yellow-text: #fde293;
+    --google-yellow-subtle: rgba(253, 214, 99, 0.16);
+    --google-yellow-border: rgba(253, 214, 99, 0.4);
+
+    --google-purple: #d7aefb;
+    --google-purple-text: #e9d2fd;
+    --google-purple-subtle: rgba(215, 174, 251, 0.16);
+    --google-purple-border: rgba(215, 174, 251, 0.4);
+
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.45), 0 1px 3px 1px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 1px 3px 0 rgba(0, 0, 0, 0.5), 0 4px 8px 3px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 2px 6px 2px rgba(0, 0, 0, 0.4), 0 8px 24px 4px rgba(0, 0, 0, 0.45);
+  }
 }
 
 

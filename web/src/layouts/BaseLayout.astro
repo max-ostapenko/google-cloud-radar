@@ -350,7 +350,7 @@ const posthogHost = (import.meta.env.PUBLIC_POSTHOG_HOST || process.env.PUBLIC_P
         if (!target) return;
         const textToCopy = target.getAttribute("data-copy");
         if (textToCopy) {
-          navigator.clipboard.writeText(textToCopy).then(() => {
+          navigator.clipboard?.writeText(textToCopy).then(() => {
             target.classList.add("copied");
             const tag = target.querySelector(".method-rpc-tag");
             const originalTagText = tag ? tag.textContent : "";
@@ -359,6 +359,8 @@ const posthogHost = (import.meta.env.PUBLIC_POSTHOG_HOST || process.env.PUBLIC_P
               target.classList.remove("copied");
               if (tag) tag.textContent = originalTagText;
             }, 1500);
+          }).catch((err) => {
+            console.warn("Failed to copy method", err);
           });
         }
       });
