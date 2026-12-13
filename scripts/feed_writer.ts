@@ -252,15 +252,36 @@ export function writeInsight(
     }
   }
 
-  const breakingReasons = (
-    rawBreakingReasons.length > 0
-      ? rawBreakingReasons
-      : Array.isArray(existing.breaking_reasons)
-      ? existing.breaking_reasons
-      : []
-  )
-    .map((r: any) => String(r).trim())
-    .filter(Boolean);
+  const existingBreakingReasons = Array.isArray(existing.breaking_reasons) ? existing.breaking_reasons : [];
+  const breakingReasons = Array.from(
+    new Set(
+      [...existingBreakingReasons, ...rawBreakingReasons]
+        .map((r: any) => String(r).trim())
+        .filter(Boolean)
+    )
+  );
+  const mergedBreaking = Boolean(breaking || (isUpdate && existing.breaking));
+  const impactRank: Record<string, number> = { low: 0, medium: 1, high: 2 };
+  const existingImpact = typeof existing.impact === 'string' ? existing.impact.toLowerCase() : 'low';
+  const mergedImpact =
+    isUpdate && (impactRank[existingImpact] ?? 0) > (impactRank[impact] ?? 0)
+      ? existingImpact
+      : impact;
+  const mergedScore = isUpdate
+    ? Math.max(score, Number(existing.interesting_score ?? 0))
+    : score;
+  const mergedExtractedMethods = isUpdate && Array.isArray(existing.extracted_methods)
+    ? Array.from(new Set([...existing.extracted_methods, ...extractedMethods].map((m: any) => String(m).trim()).filter(Boolean)))
+    : extractedMethods;
+  const mergedTargetPaths = isUpdate && Array.isArray(existing.target_paths)
+    ? Array.from(new Set([...existing.target_paths, ...targetPaths].map((p: any) => String(p).trim()).filter(Boolean))).sort()
+    : targetPaths;
+  const mergedMigrationSteps = isUpdate && Array.isArray(existing.migration_steps)
+    ? Array.from(new Set([...existing.migration_steps, ...migrationSteps].map((s: any) => String(s).trim()).filter(Boolean)))
+    : migrationSteps;
+  const mergedTags = isUpdate && Array.isArray(existing.tags)
+    ? Array.from(new Set([...existing.tags, ...tags].map((t: any) => String(t).trim()).filter(Boolean)))
+    : tags;
   const diffSignature = insight.diff_signature || existing.diff_signature;
 
   const entry = {
@@ -271,15 +292,15 @@ export function writeInsight(
     title,
     summary,
     details,
-    impact,
-    breaking,
+    impact: mergedImpact,
+    breaking: mergedBreaking,
     ...(breakingReasons.length > 0 ? { breaking_reasons: breakingReasons } : {}),
-    interesting_score: score,
-    tags,
-    extracted_methods: extractedMethods,
-    target_paths: targetPaths,
+    interesting_score: mergedScore,
+    tags: mergedTags,
+    extracted_methods: mergedExtractedMethods,
+    target_paths: mergedTargetPaths,
     ...(diffSignature ? { diff_signature: diffSignature } : {}),
-    ...(migrationSteps.length > 0 ? { migration_steps: migrationSteps } : {}),
+    ...(mergedMigrationSteps.length > 0 ? { migration_steps: mergedMigrationSteps } : {}),
     status: existing.status ?? 'canary',
     lead_time_days: existing.lead_time_days !== undefined ? existing.lead_time_days : null,
     generated_at: existing.generated_at ?? new Date().toISOString(),
@@ -292,7 +313,7 @@ export function writeInsight(
 
   fs.writeFileSync(filePath, JSON.stringify(entry, null, 2) + '\n', 'utf-8');
 
-  console.info(`  ${isUpdate ? 'Updated' : 'Written'}: ${filePath} (score=${score})`);
+  console.info(`  ${isUpdate ? 'Updated' : 'Written'}: ${filePath} (score=${mergedScore})`);
 
   // Update index
   const index = loadIndex(indexPath);

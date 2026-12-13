@@ -153,7 +153,7 @@ export async function callWithRetry<T>(
 const MAX_PROMPT_EXTRACTED_METHODS = 50;
 
 export function buildPromptDiffPayload(diff: Record<string, any>): Record<string, any> {
-  const { target_paths: _omitTargetPaths, _stats, extracted_methods, ...rest } = diff || {};
+  const { target_paths: _omitTargetPaths, diff_signature: _omitDiffSig, _stats, extracted_methods, ...rest } = diff || {};
   const payload: Record<string, any> = { ...rest };
 
   if (Array.isArray(extracted_methods)) {

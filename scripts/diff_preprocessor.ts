@@ -7,6 +7,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 
 // Top-level document metadata keys that carry no developer API surface value
@@ -203,6 +204,12 @@ export function parseSchemaPropertyPath(parts: string[]): ParsedSchemaPropertyPa
       propSegments.push('items', parts[idx + 2]);
       lastPropEndIdx = idx + 2;
       idx += 3;
+      continue;
+    }
+    if (parts[idx] === 'additionalProperties') {
+      propSegments.push('additionalProperties');
+      lastPropEndIdx = idx;
+      idx += 1;
       continue;
     }
     break;
@@ -749,6 +756,65 @@ export function detectBreakingChanges(
     }
   }
 
+  // 5. Method-level OAuth2 Scope Removal — set-based comparison (95d29ba9)
+  const touchedMethodScopes = new Map<string, string>();
+  const registerTouchedMethodScope = (k: string) => {
+    const scopeMarkerIdx = k.indexOf('.scopes[');
+    if (scopeMarkerIdx === -1) return;
+    const prefix = k.slice(0, scopeMarkerIdx);
+    if (touchedMethodScopes.has(prefix) || !newPrefixes.has(prefix)) return;
+
+    const parts = prefix.split('.');
+    const mIdx = findScopedMethodIndex(parts);
+    if (mIdx !== -1 && parts.length === mIdx + 2) {
+      touchedMethodScopes.set(prefix, parts[mIdx + 1]);
+    }
+  };
+
+  for (const p of removedPaths) registerTouchedMethodScope(p);
+  for (const p of modifiedPaths) registerTouchedMethodScope(p);
+
+  if (touchedMethodScopes.size > 0) {
+    const oldScopesByPrefix = new Map<string, Set<string>>();
+    const newScopesByPrefix = new Map<string, Set<string>>();
+
+    for (const [k, v] of Object.entries(oldFlat)) {
+      const scopeIdx = k.indexOf('.scopes[');
+      if (scopeIdx === -1) continue;
+      const prefix = k.slice(0, scopeIdx);
+      if (!touchedMethodScopes.has(prefix)) continue;
+      let set = oldScopesByPrefix.get(prefix);
+      if (!set) {
+        set = new Set<string>();
+        oldScopesByPrefix.set(prefix, set);
+      }
+      set.add(String(v));
+    }
+
+    for (const [k, v] of Object.entries(newFlat)) {
+      const scopeIdx = k.indexOf('.scopes[');
+      if (scopeIdx === -1) continue;
+      const prefix = k.slice(0, scopeIdx);
+      if (!touchedMethodScopes.has(prefix)) continue;
+      let set = newScopesByPrefix.get(prefix);
+      if (!set) {
+        set = new Set<string>();
+        newScopesByPrefix.set(prefix, set);
+      }
+      set.add(String(v));
+    }
+
+    for (const [prefix, methodName] of touchedMethodScopes.entries()) {
+      const oldScopes = oldScopesByPrefix.get(prefix);
+      if (!oldScopes) continue;
+      const newScopes = newScopesByPrefix.get(prefix) || new Set<string>();
+      const removedScopes = Array.from(oldScopes).filter((s) => !newScopes.has(s));
+      for (const scopeUrl of removedScopes.sort()) {
+        addReason(`Removed OAuth2 scope '${scopeUrl}' from method '${methodName}'`);
+      }
+    }
+  }
+
   const isBreaking = reasons.length > 0;
   return [isBreaking, reasons];
 }
@@ -869,6 +935,30 @@ export function buildStructuredDiff(
   const extractedMethods = extractMethodIdentifiersFromPaths(allChangedPaths);
   const targetPaths = Array.from(allChangedPaths).sort();
 
+  const signatureTokens: string[] = [];
+  for (const p of added) {
+    const val = newFlat[p];
+    const encodedVal = val !== null && typeof val !== 'object' ? JSON.stringify(val) : '';
+    signatureTokens.push(`A:${p.toLowerCase()}:${encodedVal}`);
+  }
+  for (const p of removed) {
+    const oldVal = oldFlat[p];
+    const encodedVal = oldVal !== null && typeof oldVal !== 'object' ? JSON.stringify(oldVal) : '';
+    signatureTokens.push(`R:${p.toLowerCase()}:${encodedVal}`);
+  }
+  for (const p of modified) {
+    const oldVal = oldFlat[p];
+    const newVal = newFlat[p];
+    const encodedOld = oldVal !== undefined ? JSON.stringify(oldVal) : '';
+    const encodedNew = newVal !== undefined ? JSON.stringify(newVal) : '';
+    signatureTokens.push(`M:${p.toLowerCase()}:${encodedOld}->${encodedNew}`);
+  }
+  signatureTokens.sort();
+  const diffSignature =
+    signatureTokens.length > 0
+      ? crypto.createHash('sha256').update(signatureTokens.join('\n')).digest('hex').slice(0, 24)
+      : null;
+
   return {
     api: apiName,
     is_breaking: isBreaking,
@@ -878,6 +968,7 @@ export function buildStructuredDiff(
     modified: modifiedEntries,
     extracted_methods: extractedMethods,
     target_paths: targetPaths,
+    ...(diffSignature ? { diff_signature: diffSignature } : {}),
     _stats: {
       added_count: added.length,
       removed_count: removed.length,

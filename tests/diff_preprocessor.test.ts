@@ -1343,5 +1343,153 @@ describe('Diff Preprocessor', () => {
     );
     expect(res!.breaking_reasons.some((r: string) => r.startsWith('Removed property'))).toBe(false);
   });
+
+  it('detects additionalProperties map value breaking changes and method-level OAuth2 scope removals without reorder false positives (95d29ba9)', () => {
+    const old = {
+      schemas: {
+        ConfigMap: {
+          properties: {
+            labels: {
+              type: 'object',
+              additionalProperties: { type: 'string' },
+            },
+            metadata: {
+              type: 'object',
+              additionalProperties: { $ref: 'OldMeta' },
+            },
+          },
+        },
+      },
+      resources: {
+        items: {
+          methods: {
+            get: {
+              httpMethod: 'GET',
+              scopes: ['https://www.googleapis.com/auth/cloud-platform', 'https://www.googleapis.com/auth/legacy'],
+            },
+            list: {
+              httpMethod: 'GET',
+              scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+            },
+          },
+        },
+      },
+    };
+
+    const next = {
+      schemas: {
+        ConfigMap: {
+          properties: {
+            labels: {
+              type: 'object',
+              additionalProperties: { type: 'integer' },
+            },
+            metadata: {
+              type: 'object',
+              additionalProperties: {},
+            },
+          },
+        },
+      },
+      resources: {
+        items: {
+          methods: {
+            get: {
+              httpMethod: 'GET',
+              scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+            },
+            list: {
+              httpMethod: 'GET',
+              // Prepended new scope without removing existing scope -> NOT breaking
+              scopes: ['https://www.googleapis.com/auth/extra', 'https://www.googleapis.com/auth/cloud-platform'],
+            },
+          },
+        },
+      },
+    };
+
+    const res = diff_preprocessor.buildStructuredDiff(
+      'test.v1.json',
+      JSON.stringify(old),
+      JSON.stringify(next)
+    );
+    expect(res).not.toBeNull();
+    expect(res!.is_breaking).toBe(true);
+    expect(res!.breaking_reasons).toContain(
+      "Property 'labels.additionalProperties' in schema 'ConfigMap' changed type from 'string' to 'integer'"
+    );
+    expect(res!.breaking_reasons).toContain(
+      "Removed property 'metadata.additionalProperties' from schema 'ConfigMap'"
+    );
+    expect(res!.breaking_reasons).toContain(
+      "Removed OAuth2 scope 'https://www.googleapis.com/auth/legacy' from method 'get'"
+    );
+    expect(res!.breaking_reasons.some((r: string) => r.includes("from method 'list'"))).toBe(false);
+  });
+
+  it('computes uncapped diff_signature across changes beyond MAX_ENTRIES_PER_CATEGORY (4ed1d853)', () => {
+    const baseProps: Record<string, any> = {};
+    for (let i = 0; i < 65; i++) {
+      baseProps[`prop_${String(i).padStart(2, '0')}`] = { type: 'string' };
+    }
+    const oldDoc = { schemas: { BigSchema: { properties: baseProps } } };
+    const nextDocA = {
+      schemas: {
+        BigSchema: {
+          properties: {
+            ...baseProps,
+            prop_64: { type: 'integer' },
+          },
+        },
+      },
+    };
+    const nextDocB = {
+      schemas: {
+        BigSchema: {
+          properties: {
+            ...baseProps,
+            prop_64: { type: 'boolean' },
+          },
+        },
+      },
+    };
+    // Add 65 added properties so prop_64 modification/addition is beyond index 60 in added/modified
+    const manyOld = { schemas: { BigSchema: { properties: { keep: { type: 'string' } } } } };
+    const addedA: Record<string, any> = { keep: { type: 'string' } };
+    const addedB: Record<string, any> = { keep: { type: 'string' } };
+    for (let i = 0; i < 65; i++) {
+      addedA[`field_${String(i).padStart(2, '0')}`] = { type: 'string' };
+      addedB[`field_${String(i).padStart(2, '0')}`] = { type: i === 64 ? 'integer' : 'string' };
+    }
+    const diffA = diff_preprocessor.buildStructuredDiff(
+      'test.v1.json',
+      JSON.stringify(manyOld),
+      JSON.stringify({ schemas: { BigSchema: { properties: addedA } } })
+    );
+    const diffB = diff_preprocessor.buildStructuredDiff(
+      'test.v1.json',
+      JSON.stringify(manyOld),
+      JSON.stringify({ schemas: { BigSchema: { properties: addedB } } })
+    );
+
+    expect(diffA?.added).toHaveLength(60);
+    expect(diffB?.added).toHaveLength(60);
+    expect(diffA?.diff_signature).toBeTruthy();
+    expect(diffB?.diff_signature).toBeTruthy();
+    expect(diffA?.diff_signature).not.toBe(diffB?.diff_signature);
+
+    // Also verify single-path modification beyond 60
+    const modDiffA = diff_preprocessor.buildStructuredDiff(
+      'test.v1.json',
+      JSON.stringify(oldDoc),
+      JSON.stringify(nextDocA)
+    );
+    const modDiffB = diff_preprocessor.buildStructuredDiff(
+      'test.v1.json',
+      JSON.stringify(oldDoc),
+      JSON.stringify(nextDocB)
+    );
+    expect(modDiffA?.diff_signature).not.toBe(modDiffB?.diff_signature);
+  });
 });
 

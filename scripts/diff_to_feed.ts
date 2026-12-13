@@ -14,6 +14,10 @@ import { writeInsights, getRecentFeedEntries } from './feed_writer.ts';
 import { analyzeApiDiff } from './llm_client.ts';
 
 export function computeDiffSignature(diff: Record<string, any>): string | null {
+  if (typeof diff?.diff_signature === 'string' && diff.diff_signature.length > 0) {
+    return diff.diff_signature;
+  }
+
   const added = Array.isArray(diff.added) ? diff.added : null;
   const removed = Array.isArray(diff.removed) ? diff.removed : null;
   const modified = Array.isArray(diff.modified) ? diff.modified : null;

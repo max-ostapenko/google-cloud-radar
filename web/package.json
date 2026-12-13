@@ -9,8 +9,7 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro",
-    "seed": "node scripts/seed_firestore.js"
+    "astro": "astro"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.19",
