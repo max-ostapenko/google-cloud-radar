@@ -86,6 +86,9 @@ export function parseJsonChangeFile(filePath: string): Record<string, any> {
   if (data.documentation_link) {
     doc.documentation_link = String(data.documentation_link);
   }
+  if (data.generated_at) {
+    doc.generated_at = String(data.generated_at);
+  }
 
   return doc;
 }

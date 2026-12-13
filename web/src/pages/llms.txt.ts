@@ -34,7 +34,7 @@ export const GET: APIRoute = async (context) => {
 
   for (const svc of services) {
     lines.push(
-      `- [${svc.service} Feed](${siteUrl}/services/${svc.slug}): Monitored service route (LLM Context: ${siteUrl}/services/${svc.slug}/llms.txt, JSON Feed: ${siteUrl}/services/${svc.slug}/feed.json, RSS: ${siteUrl}/services/${svc.slug}/rss.xml, Atom: ${siteUrl}/services/${svc.slug}/atom.xml)`
+      `- [${svc.service} Feed](${siteUrl}/services/${svc.slug}): [llms.txt](${siteUrl}/services/${svc.slug}/llms.txt) · [JSON Feed](${siteUrl}/services/${svc.slug}/feed.json) · [RSS](${siteUrl}/services/${svc.slug}/rss.xml) · [Atom](${siteUrl}/services/${svc.slug}/atom.xml)`
     );
   }
 

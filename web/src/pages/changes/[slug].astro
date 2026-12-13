@@ -239,6 +239,32 @@ const shouldIndex = isIndexableChange(entry);
           }
 
           {
+            entry.official_release_notes_url && (
+              <a
+                href={entry.official_release_notes_url}
+                class="hero-action-btn doc-btn release-notes-btn"
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Official release notes for ${entry.service}`}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="13"
+                  height="13"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  fill="none"
+                >
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  <polyline points="15 3 21 3 21 9" />
+                  <line x1="10" y1="14" x2="21" y2="3" />
+                </svg>
+                <span>Official Release Notes</span>
+              </a>
+            )
+          }
+
+          {
             entry.documentationLink && (
               <a
                 href={entry.documentationLink}
@@ -267,6 +293,21 @@ const shouldIndex = isIndexableChange(entry);
       </div>
 
       <h1 class="change-title">{entry.title}</h1>
+
+      {
+        entry.breaking && entry.breaking_reasons && entry.breaking_reasons.length > 0 && (
+          <div class="breaking-signals-strip" data-breaking-signals>
+            <div class="breaking-signals-header">
+              <strong>Detected Breaking Signals ({entry.breaking_reasons.length})</strong>
+            </div>
+            <ul class="breaking-signals-list">
+              {entry.breaking_reasons.map((reason) => (
+                <li>{reason}</li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
 
       {
         !hasSiblings && entry.extractedMethods && entry.extractedMethods.length > 0 && (
@@ -739,6 +780,30 @@ const shouldIndex = isIndexableChange(entry);
     color: var(--text-primary);
     margin-bottom: 0;
     letter-spacing: -0.3px;
+  }
+
+  .breaking-signals-strip {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(217, 48, 37, 0.25);
+    background-color: rgba(217, 48, 37, 0.06);
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+
+  .breaking-signals-header {
+    margin-bottom: 6px;
+    color: #c5221f;
+  }
+
+  .breaking-signals-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    line-height: 1.45;
   }
 
   .change-hero-actions {

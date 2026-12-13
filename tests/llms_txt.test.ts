@@ -49,7 +49,10 @@ describe('LLMs.txt Context Stream & Discovery', () => {
     expect(text).toContain('[Global JSON Feed](https://google-cloud-radar.com/api/feed.json)');
     expect(text).toContain('[Velocity Stats JSON](https://google-cloud-radar.com/api/stats.json)');
     expect(text).toContain('https://google-cloud-radar.com/services/');
-    expect(text).toContain('/llms.txt, JSON Feed:');
+    expect(text).toContain('/llms.txt)');
+    expect(text).not.toContain('/llms.txt,');
+    expect(text).not.toContain('/feed.json,');
+    expect(text).not.toContain('/rss.xml,');
   });
 
   it('serves the complete static stream without ?page= pagination links', async () => {

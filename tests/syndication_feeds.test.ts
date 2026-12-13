@@ -140,18 +140,20 @@ describe('Syndication Feed Serializers & Release Lifecycle Metadata', () => {
     expect(jsonItem._gcp_metadata.status).toBe('released');
 
     const rssItem = serializeRssFeedItem(sameDayRelease);
-    expect(rssItem.customData).toContain('<status>released</status>');
-    expect(rssItem.customData).toContain('<lead_time_days>0</lead_time_days>');
-    expect(rssItem.customData).toContain('<official_release_date>2026-11-10</official_release_date>');
+    expect(rssItem.customData).toContain('<radar:status>released</radar:status>');
+    expect(rssItem.customData).toContain('<radar:lead_time_days>0</radar:lead_time_days>');
+    expect(rssItem.customData).toContain('<radar:official_release_date>2026-11-10</radar:official_release_date>');
     expect(rssItem.customData).toContain(
-      '<official_release_notes_url>https://cloud.google.com/release-notes?v=1&amp;lang=en#Nov_10</official_release_notes_url>'
+      '<radar:official_release_notes_url>https://cloud.google.com/release-notes?v=1&amp;lang=en#Nov_10</radar:official_release_notes_url>'
     );
 
-    const parsedRssCustom = xmlParser.parse(`<item>${rssItem.customData}</item>`).item;
-    expect(parsedRssCustom.status).toBe('released');
-    expect(parsedRssCustom.lead_time_days).toBe(0);
-    expect(parsedRssCustom.official_release_date).toBe('2026-11-10');
-    expect(parsedRssCustom.official_release_notes_url).toBe(
+    const parsedRssCustom = xmlParser.parse(
+      `<item xmlns:radar="https://google-cloud-radar.com/ns/1.0">${rssItem.customData}</item>`
+    ).item;
+    expect(parsedRssCustom['radar:status']).toBe('released');
+    expect(parsedRssCustom['radar:lead_time_days']).toBe(0);
+    expect(parsedRssCustom['radar:official_release_date']).toBe('2026-11-10');
+    expect(parsedRssCustom['radar:official_release_notes_url']).toBe(
       'https://cloud.google.com/release-notes?v=1&lang=en#Nov_10'
     );
 
@@ -183,10 +185,10 @@ describe('Syndication Feed Serializers & Release Lifecycle Metadata', () => {
     expect(jsonItem._gcp_metadata.official_release_notes_url).toBeNull();
 
     const rssCustom = serializeRssCustomData(canaryWithBlankUrl);
-    expect(rssCustom).toContain('<status>retracted</status>');
-    expect(rssCustom).not.toContain('<lead_time_days>');
-    expect(rssCustom).not.toContain('<official_release_date>');
-    expect(rssCustom).not.toContain('<official_release_notes_url>');
+    expect(rssCustom).toContain('<radar:status>retracted</radar:status>');
+    expect(rssCustom).not.toContain('<radar:lead_time_days>');
+    expect(rssCustom).not.toContain('<radar:official_release_date>');
+    expect(rssCustom).not.toContain('<radar:official_release_notes_url>');
 
     expect(escapeXml(`A & B <C> "D" 'E'`)).toBe('A &amp; B &lt;C&gt; &quot;D&quot; &apos;E&apos;');
   });
@@ -301,19 +303,20 @@ describe('Syndication Feed Serializers & Release Lifecycle Metadata', () => {
     expect(rssElapsedMs).toBeLessThan(200);
 
     const globalRssXml = await globalRssRes.text();
+    expect(globalRssXml).toContain('xmlns:radar="https://google-cloud-radar.com/ns/1.0"');
     const parsedGlobalRss = xmlParser.parse(globalRssXml);
     const rssItems = parsedGlobalRss?.rss?.channel?.item;
     expect(Array.isArray(rssItems)).toBe(true);
     expect(rssItems.length).toBe(globalJson.items.length);
 
-    const releasedRssItems = rssItems.filter((item: any) => item.status === 'released');
+    const releasedRssItems = rssItems.filter((item: any) => item['radar:status'] === 'released');
     expect(releasedRssItems.length).toBe(releasedJsonItems.length);
     expect(
       releasedRssItems.some(
         (item: any) =>
-          typeof item.lead_time_days === 'number' &&
-          typeof item.official_release_date === 'string' &&
-          typeof item.official_release_notes_url === 'string'
+          typeof item['radar:lead_time_days'] === 'number' &&
+          typeof item['radar:official_release_date'] === 'string' &&
+          typeof item['radar:official_release_notes_url'] === 'string'
       )
     ).toBe(true);
 
@@ -348,17 +351,19 @@ describe('Syndication Feed Serializers & Release Lifecycle Metadata', () => {
       site: new URL('https://google-cloud-radar.com'),
     } as any);
     expect(performance.now() - svcRssStart).toBeLessThan(200);
-    const parsedSvcRss = xmlParser.parse(await svcRssRes.text());
+    const svcRssXml = await svcRssRes.text();
+    expect(svcRssXml).toContain('xmlns:radar="https://google-cloud-radar.com/ns/1.0"');
+    const parsedSvcRss = xmlParser.parse(svcRssXml);
     const svcRssItems = Array.isArray(parsedSvcRss.rss.channel.item)
       ? parsedSvcRss.rss.channel.item
       : [parsedSvcRss.rss.channel.item];
     expect(
       svcRssItems.some(
         (i: any) =>
-          i.status === 'released' &&
-          typeof i.lead_time_days === 'number' &&
-          typeof i.official_release_date === 'string' &&
-          typeof i.official_release_notes_url === 'string'
+          i['radar:status'] === 'released' &&
+          typeof i['radar:lead_time_days'] === 'number' &&
+          typeof i['radar:official_release_date'] === 'string' &&
+          typeof i['radar:official_release_notes_url'] === 'string'
       )
     ).toBe(true);
 
@@ -390,5 +395,25 @@ describe('Syndication Feed Serializers & Release Lifecycle Metadata', () => {
     const svcLlmsText = await svcLlmsRes.text();
     expect(svcLlmsText).toContain('- **Status:**');
     expect(svcLlmsText).toContain('Official Release Notes');
+  });
+
+  it('service hub uses getDiscoveryMetaForApi and change pages render release notes and breaking signals (4bf6d8cd / eb99c22b)', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const serviceHubSrc = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/pages/services/[service].astro'),
+      'utf-8'
+    );
+    expect(serviceHubSrc).toContain('getDiscoveryMetaForApi(api)');
+    expect(serviceHubSrc).not.toContain('www.googleapis.com/discovery/v1/apis/');
+
+    const changePageSrc = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/pages/changes/[slug].astro'),
+      'utf-8'
+    );
+    expect(changePageSrc).toContain('entry.official_release_notes_url');
+    expect(changePageSrc).toContain('Official Release Notes');
+    expect(changePageSrc).toContain('Detected Breaking Signals');
+    expect(changePageSrc).toContain('entry.breaking_reasons');
   });
 });
