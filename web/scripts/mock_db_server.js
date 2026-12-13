@@ -110,165 +110,273 @@ function toFirestoreValue(val) {
 
 // Convert Firestore REST document fields to plain JS object
 function fromFirestoreFields(fields = {}) {
+  if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {
+    return {};
+  }
   const obj = {};
   for (const [k, v] of Object.entries(fields)) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
     if ('stringValue' in v) obj[k] = v.stringValue;
     else if ('integerValue' in v) obj[k] = parseInt(v.integerValue, 10);
     else if ('doubleValue' in v) obj[k] = parseFloat(v.doubleValue);
     else if ('booleanValue' in v) obj[k] = v.booleanValue;
     else if ('timestampValue' in v) obj[k] = v.timestampValue;
     else if ('nullValue' in v) obj[k] = null;
-    else if ('arrayValue' in v) {
-      obj[k] = (v.arrayValue.values || []).map((item) => {
+    else if ('arrayValue' in v && v.arrayValue && typeof v.arrayValue === 'object') {
+      const values = Array.isArray(v.arrayValue.values) ? v.arrayValue.values : [];
+      obj[k] = values.map((item) => {
+        if (!item || typeof item !== 'object') return item;
         if ('stringValue' in item) return item.stringValue;
         if ('integerValue' in item) return parseInt(item.integerValue, 10);
         return item;
       });
-    } else if ('mapValue' in v) {
+    } else if ('mapValue' in v && v.mapValue && typeof v.mapValue === 'object') {
       obj[k] = fromFirestoreFields(v.mapValue.fields || {});
     }
   }
   return obj;
 }
 
-function sendJson(res, statusCode, data) {
-  res.writeHead(statusCode, {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
+const MAX_BODY_BYTES = 1024 * 1024; // 1 MB
+
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super('Request body exceeds 1 MB limit');
+    this.name = 'PayloadTooLargeError';
+  }
+}
+
+class InvalidJsonError extends Error {
+  constructor(message = 'Malformed JSON payload') {
+    super(message);
+    this.name = 'InvalidJsonError';
+  }
+}
+
+function isAllowedOrigin(origin) {
+  if (!origin) return true; // CLI / server-to-server requests without Origin header
+  try {
+    const parsed = new URL(origin);
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    );
+  } catch {
+    return false;
+  }
+}
+
+function getCorsHeaders(origin) {
+  const headers = {
     'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  };
+  if (origin && isAllowedOrigin(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+    headers['Vary'] = 'Origin';
+  }
+  return headers;
+}
+
+function sendJson(res, statusCode, data, origin = '') {
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json',
+    ...getCorsHeaders(origin),
   });
   res.end(JSON.stringify(data));
 }
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    let body = '';
-    req.on('data', (chunk) => { body += chunk; });
+    const chunks = [];
+    let totalBytes = 0;
+    let settled = false;
+
+    req.on('data', (chunk) => {
+      if (settled) return;
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_BODY_BYTES) {
+        settled = true;
+        req.destroy();
+        reject(new PayloadTooLargeError());
+        return;
+      }
+      chunks.push(chunk);
+    });
+
     req.on('end', () => {
-      try {
-        resolve(body ? JSON.parse(body) : {});
-      } catch (err) {
+      if (settled) return;
+      settled = true;
+      const body = Buffer.concat(chunks).toString('utf-8').trim();
+      if (!body) {
         resolve({});
+        return;
+      }
+      try {
+        const parsed = JSON.parse(body);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          reject(new InvalidJsonError('Request body must be a JSON object'));
+          return;
+        }
+        resolve(parsed);
+      } catch {
+        reject(new InvalidJsonError());
       }
     });
-    req.on('error', reject);
+
+    req.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
   });
 }
 
 initStore();
 
 const server = http.createServer(async (req, res) => {
+  const origin = req.headers.origin || '';
+  if (origin && !isAllowedOrigin(origin)) {
+    return sendJson(res, 403, { error: 'Forbidden cross-origin request' }, '');
+  }
+
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    });
+    res.writeHead(204, getCorsHeaders(origin));
     return res.end();
   }
 
-  const url = new URL(req.url, `http://localhost:${PORT}`);
-  const pathname = url.pathname;
+  try {
+    const url = new URL(req.url, `http://localhost:${PORT}`);
+    const pathname = url.pathname;
 
-  // Health check
-  if (pathname === '/' || pathname === '/health') {
-    return sendJson(res, 200, {
-      status: 'ok',
-      service: 'Google Cloud Radar Mock Firestore Server',
-      changes_count: store.get('changes')?.size || 0,
-    });
-  }
-
-  // Regex pattern for Firestore REST API document paths:
-  const match = pathname.match(/^\/v1\/projects\/([^/]+)\/databases\/([^/]+)\/documents(?:\/([^/]+)(?:\/(.+))?)?$/);
-
-  if (!match) {
-    return sendJson(res, 404, { error: 'Not Found' });
-  }
-
-  const [, , , collection, docId] = match;
-
-  // 1. List / Query Collection
-  if (collection && !docId) {
-    if (!store.has(collection)) {
-      store.set(collection, new Map());
-    }
-    const collMap = store.get(collection);
-
-    if (req.method === 'GET') {
-      const documents = Array.from(collMap.entries()).map(([id, data]) => ({
-        name: `projects/gcp-cloud-radar/databases/radar/documents/${collection}/${id}`,
-        fields: Object.fromEntries(
-          Object.entries(data).map(([k, v]) => [k, toFirestoreValue(v)])
-        ),
-        createTime: data.first_detected_at || '2026-08-01T00:00:00Z',
-        updateTime: data.last_updated_at || '2026-08-01T00:00:00Z',
-      }));
-
-      return sendJson(res, 200, { documents });
+    // Health check
+    if (pathname === '/' || pathname === '/health') {
+      return sendJson(
+        res,
+        200,
+        {
+          status: 'ok',
+          service: 'Google Cloud Radar Mock Firestore Server',
+          changes_count: store.get('changes')?.size || 0,
+        },
+        origin
+      );
     }
 
-    if (req.method === 'POST') {
-      const body = await readBody(req);
-      const customId = url.searchParams.get('documentId') || `doc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      const docData = body.fields ? fromFirestoreFields(body.fields) : body;
-      docData.id = customId;
-      docData.created_at = new Date().toISOString();
+    // Regex pattern for Firestore REST API document paths:
+    const match = pathname.match(/^\/v1\/projects\/([^/]+)\/databases\/([^/]+)\/documents(?:\/([^/]+)(?:\/(.+))?)?$/);
 
-      collMap.set(customId, docData);
-      console.log(`[POST] /${collection}/${customId}`);
-
-      return sendJson(res, 200, {
-        name: `projects/gcp-cloud-radar/databases/radar/documents/${collection}/${customId}`,
-        fields: Object.fromEntries(
-          Object.entries(docData).map(([k, v]) => [k, toFirestoreValue(v)])
-        ),
-      });
+    if (!match) {
+      return sendJson(res, 404, { error: 'Not Found' }, origin);
     }
-  }
 
-  // 2. Single Document Operations
-  if (collection && docId) {
-    if (!store.has(collection)) {
-      store.set(collection, new Map());
-    }
-    const collMap = store.get(collection);
+    const [, , , collection, docId] = match;
 
-    if (req.method === 'GET') {
-      const doc = collMap.get(docId);
-      if (!doc) {
-        return sendJson(res, 404, { error: `Document ${docId} not found in ${collection}` });
+    // 1. List / Query Collection
+    if (collection && !docId) {
+      if (!store.has(collection)) {
+        store.set(collection, new Map());
+      }
+      const collMap = store.get(collection);
+
+      if (req.method === 'GET') {
+        const documents = Array.from(collMap.entries()).map(([id, data]) => ({
+          name: `projects/gcp-cloud-radar/databases/radar/documents/${collection}/${id}`,
+          fields: Object.fromEntries(
+            Object.entries(data).map(([k, v]) => [k, toFirestoreValue(v)])
+          ),
+          createTime: data.first_detected_at || '2026-08-01T00:00:00Z',
+          updateTime: data.last_updated_at || '2026-08-01T00:00:00Z',
+        }));
+
+        return sendJson(res, 200, { documents }, origin);
       }
 
-      return sendJson(res, 200, {
-        name: `projects/gcp-cloud-radar/databases/radar/documents/${collection}/${docId}`,
-        fields: Object.fromEntries(
-          Object.entries(doc).map(([k, v]) => [k, toFirestoreValue(v)])
-        ),
-      });
+      if (req.method === 'POST') {
+        const body = await readBody(req);
+        const customId = url.searchParams.get('documentId') || `doc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const docData = body.fields && typeof body.fields === 'object' ? fromFirestoreFields(body.fields) : body;
+        docData.id = customId;
+        docData.created_at = new Date().toISOString();
+
+        collMap.set(customId, docData);
+        console.log(`[POST] /${collection}/${customId}`);
+
+        return sendJson(
+          res,
+          200,
+          {
+            name: `projects/gcp-cloud-radar/databases/radar/documents/${collection}/${customId}`,
+            fields: Object.fromEntries(
+              Object.entries(docData).map(([k, v]) => [k, toFirestoreValue(v)])
+            ),
+          },
+          origin
+        );
+      }
     }
 
-    if (req.method === 'PATCH' || req.method === 'POST') {
-      const body = await readBody(req);
-      const incoming = body.fields ? fromFirestoreFields(body.fields) : body;
-      const existing = collMap.get(docId) || { id: docId };
+    // 2. Single Document Operations
+    if (collection && docId) {
+      if (!store.has(collection)) {
+        store.set(collection, new Map());
+      }
+      const collMap = store.get(collection);
 
-      const merged = { ...existing, ...incoming, last_updated_at: new Date().toISOString() };
-      collMap.set(docId, merged);
-      console.log(`[PATCH] /${collection}/${docId}`);
+      if (req.method === 'GET') {
+        const doc = collMap.get(docId);
+        if (!doc) {
+          return sendJson(res, 404, { error: `Document ${docId} not found in ${collection}` }, origin);
+        }
 
-      return sendJson(res, 200, {
-        name: `projects/gcp-cloud-radar/databases/radar/documents/${collection}/${docId}`,
-        fields: Object.fromEntries(
-          Object.entries(merged).map(([k, v]) => [k, toFirestoreValue(v)])
-        ),
-      });
+        return sendJson(
+          res,
+          200,
+          {
+            name: `projects/gcp-cloud-radar/databases/radar/documents/${collection}/${docId}`,
+            fields: Object.fromEntries(
+              Object.entries(doc).map(([k, v]) => [k, toFirestoreValue(v)])
+            ),
+          },
+          origin
+        );
+      }
+
+      if (req.method === 'PATCH' || req.method === 'POST') {
+        const body = await readBody(req);
+        const incoming = body.fields && typeof body.fields === 'object' ? fromFirestoreFields(body.fields) : body;
+        const existing = collMap.get(docId) || { id: docId };
+
+        const merged = { ...existing, ...incoming, last_updated_at: new Date().toISOString() };
+        collMap.set(docId, merged);
+        console.log(`[PATCH] /${collection}/${docId}`);
+
+        return sendJson(
+          res,
+          200,
+          {
+            name: `projects/gcp-cloud-radar/databases/radar/documents/${collection}/${docId}`,
+            fields: Object.fromEntries(
+              Object.entries(merged).map(([k, v]) => [k, toFirestoreValue(v)])
+            ),
+          },
+          origin
+        );
+      }
     }
+
+    return sendJson(res, 404, { error: 'Not Found' }, origin);
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return sendJson(res, 413, { error: err.message }, origin);
+    }
+    if (err instanceof InvalidJsonError) {
+      return sendJson(res, 400, { error: err.message }, origin);
+    }
+    console.error('Mock Firestore Server error:', err);
+    return sendJson(res, 500, { error: 'Internal Server Error' }, origin);
   }
-
-  return sendJson(res, 404, { error: 'Not Found' });
 });
 
 server.listen(PORT, '127.0.0.1', () => {

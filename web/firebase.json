@@ -18,7 +18,7 @@
       },
       {
         "source": "/breaking",
-        "destination": "/?impact=breaking",
+        "destination": "/?impact=breaking&timeline=all",
         "type": 302
       },
       {
@@ -159,11 +159,29 @@
     ],
     "headers": [
       {
-        "source": "**/*.@(jpg|jpeg|gif|png|svg|webp|js|css|woff|woff2)",
+        "source": "/_astro/**",
         "headers": [
           {
             "key": "Cache-Control",
             "value": "max-age=31536000,immutable"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(js|css|woff|woff2)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "max-age=31536000,immutable"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(jpg|jpeg|gif|png|svg|webp|ico)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400"
           }
         ]
       },

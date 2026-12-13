@@ -245,4 +245,41 @@ describe('Web CWV & cold-load Firebase performance invariants', () => {
     expect(slugSource).toContain('class="tag-chip"');
     expect(slugSource).toContain('<a href={`/?q=${encodeURIComponent(tag)}&timeline=all`} class="tag-chip">');
   });
+
+  it('scopes immutable caching to hashed assets, deduplicates footer counts, and hardens mock Firestore server (a0c61d74 / d08150ef / 72bfa539 / 19180308)', () => {
+    const firebaseConfig = JSON.parse(
+      fs.readFileSync(path.resolve(import.meta.dirname, '../web/firebase.json'), 'utf-8')
+    );
+    const breakingRedirect = firebaseConfig.hosting.redirects.find((r: any) => r.source === '/breaking');
+    expect(breakingRedirect?.destination).toBe('/?impact=breaking&timeline=all');
+
+    const imgHeaderRule = firebaseConfig.hosting.headers.find((h: any) =>
+      String(h.source).includes('png')
+    );
+    expect(imgHeaderRule?.headers[0]?.value).not.toContain('immutable');
+    const astroHeaderRule = firebaseConfig.hosting.headers.find((h: any) => h.source === '/_astro/**');
+    expect(astroHeaderRule?.headers[0]?.value).toContain('immutable');
+
+    const ogRouteSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/pages/changes/[slug]/og.png.ts'),
+      'utf-8'
+    );
+    expect(ogRouteSource).not.toContain('immutable');
+
+    const footerSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/components/Footer.astro'),
+      'utf-8'
+    );
+    expect(footerSource).toContain('deduplicateFeedSiblingVersions(await getAllFeedEntries())');
+
+    const mockServerSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/scripts/mock_db_server.js'),
+      'utf-8'
+    );
+    expect(mockServerSource).not.toContain("'Access-Control-Allow-Origin': '*'");
+    expect(mockServerSource).toContain('MAX_BODY_BYTES');
+    expect(mockServerSource).toContain('isAllowedOrigin');
+    expect(mockServerSource).toContain('PayloadTooLargeError');
+    expect(mockServerSource).toContain('InvalidJsonError');
+  });
 });
