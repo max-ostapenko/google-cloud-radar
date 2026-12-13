@@ -1292,22 +1292,22 @@ export function serializeRssCustomData(entry: FeedEntry): string {
 
   const elements = [
     `<category>${escapeXml(entry.category)}</category>`,
-    `<service>${escapeXml(entry.service)}</service>`,
-    `<api>${escapeXml(entry.api)}</api>`,
-    `<impact>${escapeXml(entry.impact)}</impact>`,
-    `<breaking>${escapeXml(entry.breaking)}</breaking>`,
-    `<interesting_score>${escapeXml(entry.interesting_score)}</interesting_score>`,
-    `<status>${escapeXml(releaseStatus)}</status>`,
+    `<radar:service>${escapeXml(entry.service)}</radar:service>`,
+    `<radar:api>${escapeXml(entry.api)}</radar:api>`,
+    `<radar:impact>${escapeXml(entry.impact)}</radar:impact>`,
+    `<radar:breaking>${escapeXml(entry.breaking)}</radar:breaking>`,
+    `<radar:interesting_score>${escapeXml(entry.interesting_score)}</radar:interesting_score>`,
+    `<radar:status>${escapeXml(releaseStatus)}</radar:status>`,
   ];
 
   if (hasLeadTime) {
-    elements.push(`<lead_time_days>${escapeXml(entry.lead_time_days)}</lead_time_days>`);
+    elements.push(`<radar:lead_time_days>${escapeXml(entry.lead_time_days)}</radar:lead_time_days>`);
   }
   if (officialReleaseDate) {
-    elements.push(`<official_release_date>${escapeXml(officialReleaseDate)}</official_release_date>`);
+    elements.push(`<radar:official_release_date>${escapeXml(officialReleaseDate)}</radar:official_release_date>`);
   }
   if (officialReleaseNotesUrl) {
-    elements.push(`<official_release_notes_url>${escapeXml(officialReleaseNotesUrl)}</official_release_notes_url>`);
+    elements.push(`<radar:official_release_notes_url>${escapeXml(officialReleaseNotesUrl)}</radar:official_release_notes_url>`);
   }
 
   return elements.join('');

@@ -17,6 +17,7 @@ export async function GET(context: APIContext) {
     site: siteUrl,
     xmlns: {
       atom: 'http://www.w3.org/2005/Atom',
+      radar: 'https://google-cloud-radar.com/ns/1.0',
     },
     items: entries.map((entry) => serializeRssFeedItem(entry, siteUrl)),
     customData: `<language>en-us</language><atom:link href="${siteUrl}/rss.xml" rel="self" type="application/rss+xml" />`,
