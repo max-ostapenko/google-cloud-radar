@@ -263,6 +263,46 @@ export function parseFeedXml(xmlContent: string): any[] {
   return entries;
 }
 
+const GENERIC_SCHEMA_NAMES = new Set([
+  'operation',
+  'status',
+  'empty',
+  'request',
+  'response',
+  'policy',
+  'binding',
+  'location',
+]);
+
+function isHighSpecificitySchemaName(name: string): boolean {
+  if (!name || name.length < 10) return false;
+  if (GENERIC_SCHEMA_NAMES.has(name.toLowerCase())) return false;
+  const camelHumps = name.match(/[A-Z][a-z0-9]+/g) || [];
+  return camelHumps.length >= 2 || name.includes('_');
+}
+
+export function extractCandidateSchemaIdentifiers(changeMeta: Record<string, any>): string[] {
+  const targetPaths = Array.isArray(changeMeta.target_paths) ? changeMeta.target_paths : [];
+  const candidates = new Set<string>();
+
+  for (const rawPath of targetPaths) {
+    const p = String(rawPath || '').trim();
+    const parts = p.split('.');
+    if (parts[0] !== 'schemas' || parts.length < 2 || !parts[1]) continue;
+    const schemaName = parts[1].replace(/\[\d+\]$/, '');
+    if (isHighSpecificitySchemaName(schemaName)) {
+      candidates.add(schemaName);
+    }
+
+    const stripped = schemaName.replace(/^GoogleCloud[A-Za-z0-9]*?V\d+(?:alpha\d*|beta\d*|p\d+b\d*)?(?=[A-Z])/, '');
+    if (stripped && stripped !== schemaName && isHighSpecificitySchemaName(stripped)) {
+      candidates.add(stripped);
+    }
+  }
+
+  return Array.from(candidates).sort();
+}
+
 export function matchChangeAgainstReleases(changeMeta: Record<string, any>, releaseEntries: any[]): any | null {
   const firstDetected = String(
     changeMeta.first_detected || changeMeta.date || changeMeta.first_detected_at || ''
@@ -272,8 +312,9 @@ export function matchChangeAgainstReleases(changeMeta: Record<string, any>, rele
   const extractedMethods: string[] = (changeMeta.extracted_methods || [])
     .map((m: string) => String(m || '').trim())
     .filter((m: string) => m.includes('.'));
+  const candidateSchemas = extractedMethods.length === 0 ? extractCandidateSchemaIdentifiers(changeMeta) : [];
 
-  if (extractedMethods.length === 0) {
+  if (extractedMethods.length === 0 && candidateSchemas.length === 0) {
     return null;
   }
 
@@ -344,6 +385,14 @@ export function matchChangeAgainstReleases(changeMeta: Record<string, any>, rele
           hasWordBoundaryMatch(section, leaf)
         ) {
           return release;
+        }
+      }
+
+      if (extractedMethods.length === 0) {
+        for (const schemaToken of candidateSchemas) {
+          if (hasWordBoundaryMatch(section, schemaToken.toLowerCase())) {
+            return release;
+          }
         }
       }
     }
