@@ -392,4 +392,50 @@ describe('Update Disco', () => {
     expect(docs.map((d) => d.filename)).toEqual(['alpha.v1.json', 'beta.v1.json', 'gamma.v1.json']);
     expect(maxActive).toBe(2);
   });
+
+  it('deleteUnusedFiles removes unwatched schemas even if listed in index.json and updateIndex(watchedOnly=true) ignores unwatched churn (56322113)', () => {
+    const watchedIndex = {
+      items: [
+        { name: 'bigquery', version: 'v2', discoveryRestUrl: 'https://bigquery.googleapis.com/$discovery/rest?version=v2' },
+        { name: 'unwatchedapi', version: 'v1', discoveryRestUrl: 'https://unwatched.googleapis.com/$discovery/rest?version=v1' },
+      ],
+    };
+    const indexPath = path.join(TMP_DIR, 'index.json');
+    const bqPath = path.join(TMP_DIR, 'bigquery.v2.json');
+    const unwatchedPath = path.join(TMP_DIR, 'unwatchedapi.v1.json');
+
+    const initialIndexDoc = new update_disco.DocumentInfo(JSON.stringify(watchedIndex));
+    fs.writeFileSync(indexPath, initialIndexDoc.json_string, 'utf-8');
+    fs.writeFileSync(bqPath, DISCOVERY_0001_CONTENT);
+    fs.writeFileSync(unwatchedPath, DISCOVERY_0001_CONTENT);
+
+    const bqDoc = new update_disco.DocumentInfo(DISCOVERY_0001_CONTENT, 'bigquery.v2.json');
+    update_disco.deleteUnusedFiles(initialIndexDoc, [bqDoc], TMP_DIR);
+    expect(fs.existsSync(bqPath)).toBe(true);
+    expect(fs.existsSync(unwatchedPath)).toBe(false);
+
+    // Unwatched API changed in index -> updateIndex(..., true) skips rewriting index.json
+    const unwatchedChurnIndex = new update_disco.DocumentInfo(
+      JSON.stringify({
+        items: [
+          { name: 'bigquery', version: 'v2', discoveryRestUrl: 'https://bigquery.googleapis.com/$discovery/rest?version=v2' },
+          { name: 'unwatchedapi', version: 'v2', discoveryRestUrl: 'https://unwatched.googleapis.com/$discovery/rest?version=v2' },
+        ],
+      })
+    );
+    update_disco.updateIndex(unwatchedChurnIndex, TMP_DIR, true);
+    expect(fs.readFileSync(indexPath, 'utf-8')).toBe(initialIndexDoc.json_string);
+
+    // Watched API changed in index -> updateIndex(..., true) DOES rewrite index.json
+    const watchedChangeIndex = new update_disco.DocumentInfo(
+      JSON.stringify({
+        items: [
+          { name: 'bigquery', version: 'v3', discoveryRestUrl: 'https://bigquery.googleapis.com/$discovery/rest?version=v3' },
+          { name: 'unwatchedapi', version: 'v2', discoveryRestUrl: 'https://unwatched.googleapis.com/$discovery/rest?version=v2' },
+        ],
+      })
+    );
+    update_disco.updateIndex(watchedChangeIndex, TMP_DIR, true);
+    expect(fs.readFileSync(indexPath, 'utf-8')).toBe(watchedChangeIndex.json_string);
+  });
 });

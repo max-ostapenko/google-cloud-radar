@@ -248,7 +248,7 @@ export function deleteUnusedFiles(
 
   const indexItems = indexDocument.json?.items || [];
   for (const item of indexItems) {
-    if (item.name && item.version) {
+    if (item.name && item.version && isWatchedApi(item.name)) {
       expectedNames.add(`${item.name}.${item.version}.json`);
     }
   }
@@ -303,7 +303,20 @@ export function updateFiles(
   }
 }
 
-export function updateIndex(indexDocument: DocumentInfo, targetDir = '.'): void {
+function getNormalizedWatchedItems(indexJson: Record<string, any> | null): string {
+  const items = Array.isArray(indexJson?.items) ? indexJson.items : [];
+  const watched = items
+    .filter((item: any) => item?.name && isWatchedApi(String(item.name)))
+    .map((item: any) => `${item.name}:${item.version || ''}:${item.discoveryRestUrl || ''}`)
+    .sort();
+  return JSON.stringify(watched);
+}
+
+export function updateIndex(
+  indexDocument: DocumentInfo,
+  targetDir = '.',
+  watchedOnly = false
+): void {
   const filename = indexDocument.filename;
   const fullPath = path.join(targetDir, filename);
   const targetBuf = Buffer.from(indexDocument.json_string, 'utf-8');
@@ -311,6 +324,15 @@ export function updateIndex(indexDocument: DocumentInfo, targetDir = '.'): void 
     const existingContent = fs.readFileSync(fullPath);
     if (existingContent.equals(targetBuf)) {
       return;
+    }
+    if (watchedOnly) {
+      const existingDoc = new DocumentInfo(existingContent, filename);
+      if (
+        getNormalizedWatchedItems(existingDoc.json) ===
+        getNormalizedWatchedItems(indexDocument.json)
+      ) {
+        return;
+      }
     }
   }
   console.log(`UPDATING index file ${filename}`);
@@ -323,7 +345,7 @@ export async function main(): Promise<void> {
   const serviceDocs = await loadDocuments(indexDoc);
   deleteUnusedFiles(indexDoc, serviceDocs, discoveriesDir);
   updateFiles(serviceDocs, discoveriesDir);
-  updateIndex(indexDoc, discoveriesDir);
+  updateIndex(indexDoc, discoveriesDir, true);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

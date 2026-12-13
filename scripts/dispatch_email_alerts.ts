@@ -460,10 +460,12 @@ export function isServiceWatched(
 
 export async function fetchFirestoreSubscribers(
   projectId: string = DEFAULT_GCP_PROJECT,
-  databaseId: string = DEFAULT_FIRESTORE_DB
+  databaseId: string = DEFAULT_FIRESTORE_DB,
+  existingFirestore?: Firestore
 ): Promise<Subscriber[]> {
   try {
-    const firestore = new Firestore({ projectId, databaseId: databaseId || DEFAULT_FIRESTORE_DB });
+    const firestore =
+      existingFirestore || new Firestore({ projectId, databaseId: databaseId || DEFAULT_FIRESTORE_DB });
     const snapshot = await firestore.collection('users').get();
     const subscribers: Subscriber[] = [];
     for (const doc of snapshot.docs) {
@@ -492,6 +494,31 @@ export async function fetchFirestoreSubscribers(
     console.warn(`Failed to fetch Firestore subscribers: ${err.message}`);
     return [];
   }
+}
+
+export async function loadSentAlertDocs(
+  firestore: Firestore,
+  docIds: string[]
+): Promise<Map<string, Record<string, any>>> {
+  const result = new Map<string, Record<string, any>>();
+  const uniqueIds = Array.from(new Set(docIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return result;
+
+  try {
+    const col = firestore.collection('sent_alerts');
+    for (let i = 0; i < uniqueIds.length; i += 100) {
+      const refs = uniqueIds.slice(i, i + 100).map((id) => col.doc(id));
+      const snaps = await firestore.getAll(...refs);
+      for (const snap of snaps) {
+        if (snap.exists) {
+          result.set(snap.id, snap.data() || {});
+        }
+      }
+    }
+  } catch (err: any) {
+    console.warn(`Failed batch sent_alerts lookup: ${err.message}`);
+  }
+  return result;
 }
 
 export async function hasAlertBeenSent(
@@ -669,7 +696,8 @@ export async function runDispatchEmailAlerts(options?: {
   }
 
   // 3. Production subscriber loop (one combined email per subscriber per crawl)
-  const subscribers = await fetchFirestoreSubscribers(projectId, databaseId);
+  const firestore = new Firestore({ projectId, databaseId: databaseId || DEFAULT_FIRESTORE_DB });
+  const subscribers = await fetchFirestoreSubscribers(projectId, databaseId, firestore);
   console.log(`Found ${subscribers.length} active breaking change subscriber(s) in Firestore.`);
 
   if (subscribers.length === 0 && !dryRun) {
@@ -677,7 +705,22 @@ export async function runDispatchEmailAlerts(options?: {
     return;
   }
 
-  const firestore = new Firestore({ projectId, databaseId: databaseId || DEFAULT_FIRESTORE_DB });
+  // Batch-load all candidate sent_alerts docs upfront via getAll() (b01234aa)
+  const candidateDocIds: string[] = [];
+  for (const sub of subscribers) {
+    for (const change of targetChanges) {
+      const changeSlug = change.slug || change.id;
+      if (typeof changeSlug !== 'string' || !isChangeWatchedBySubscriber(sub, change)) continue;
+      const docId = buildAlertDocId(changeSlug, sub.email);
+      candidateDocIds.push(docId);
+      const legacyDocId = `${changeSlug}_${buildLegacyEmailKey(sub.email)}`;
+      if (legacyDocId !== docId) {
+        candidateDocIds.push(legacyDocId);
+      }
+    }
+  }
+  const sentDocsMap = await loadSentAlertDocs(firestore, candidateDocIds);
+
   let totalEmailsSent = 0;
   let totalChangesAlerted = 0;
   let hasAttemptedSend = false;
@@ -685,6 +728,7 @@ export async function runDispatchEmailAlerts(options?: {
 
   for (const sub of subscribers) {
     const email = sub.email;
+    const normalizedEmail = email.trim().toLowerCase();
     const eligibleChanges: Array<Record<string, any>> = [];
 
     for (const change of targetChanges) {
@@ -697,8 +741,16 @@ export async function runDispatchEmailAlerts(options?: {
         continue;
       }
 
-      if (await hasAlertBeenSent(firestore, changeSlug, email)) {
+      const docId = buildAlertDocId(changeSlug, email);
+      if (sentDocsMap.has(docId)) {
         continue;
+      }
+      const legacyDocId = `${changeSlug}_${buildLegacyEmailKey(email)}`;
+      if (legacyDocId !== docId && sentDocsMap.has(legacyDocId)) {
+        const recordedEmail = String(sentDocsMap.get(legacyDocId)?.email || '').trim().toLowerCase();
+        if (recordedEmail === normalizedEmail) {
+          continue;
+        }
       }
 
       eligibleChanges.push(change);
@@ -737,9 +789,28 @@ export async function runDispatchEmailAlerts(options?: {
     if (sent) {
       totalEmailsSent++;
       totalChangesAlerted += eligibleChanges.length;
-      for (const change of eligibleChanges) {
-        const changeSlug = change.slug || change.id;
-        await recordAlertSent(firestore, changeSlug, email);
+      try {
+        const nowIso = new Date().toISOString();
+        const col = firestore.collection('sent_alerts');
+        for (let i = 0; i < eligibleChanges.length; i += 400) {
+          const batch = firestore.batch();
+          for (const change of eligibleChanges.slice(i, i + 400)) {
+            const changeSlug = change.slug || change.id;
+            const docId = buildAlertDocId(changeSlug, email);
+            batch.set(
+              col.doc(docId),
+              {
+                slug: changeSlug,
+                email,
+                sent_at: nowIso,
+              },
+              { merge: true }
+            );
+          }
+          await batch.commit();
+        }
+      } catch (err: any) {
+        console.warn(`Failed to batch-record sent alerts in Firestore: ${err.message}`);
       }
     }
   }

@@ -15,6 +15,7 @@ import {
   buildAlertDocId,
   buildLegacyEmailKey,
   hasAlertBeenSent,
+  loadSentAlertDocs,
 } from '../scripts/dispatch_email_alerts.ts';
 
 describe('dispatch_email_alerts', () => {
@@ -415,6 +416,29 @@ describe('dispatch_email_alerts', () => {
       expect(badOk).toBe(false);
       expect(badSpy).toHaveBeenCalledTimes(1);
       badSpy.mockRestore();
+    });
+
+    it('loadSentAlertDocs batches getAll() lookups and returns existing doc map (b01234aa)', async () => {
+      const getAllMock = vi.fn().mockImplementation(async (...refs: any[]) =>
+        refs.map((ref) =>
+          ref.id === 'doc-1'
+            ? { id: 'doc-1', exists: true, data: () => ({ email: 'a@example.com' }) }
+            : { id: ref.id, exists: false, data: () => undefined }
+        )
+      );
+      const mockFirestore: any = {
+        collection: () => ({ doc: (id: string) => ({ id }) }),
+        getAll: getAllMock,
+      };
+
+      const empty = await loadSentAlertDocs(mockFirestore, []);
+      expect(empty.size).toBe(0);
+      expect(getAllMock).not.toHaveBeenCalled();
+
+      const loaded = await loadSentAlertDocs(mockFirestore, ['doc-1', 'doc-2', 'doc-1']);
+      expect(getAllMock).toHaveBeenCalledTimes(1);
+      expect(loaded.size).toBe(1);
+      expect(loaded.get('doc-1')).toEqual({ email: 'a@example.com' });
     });
   });
 });

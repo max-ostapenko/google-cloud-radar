@@ -390,10 +390,12 @@ export function renderWeeklyDigestText(changes: any[], weekLabel?: string): stri
 
 export async function fetchFirestoreWeeklySubscribers(
   projectId: string = DEFAULT_GCP_PROJECT,
-  databaseId: string = DEFAULT_FIRESTORE_DB
+  databaseId: string = DEFAULT_FIRESTORE_DB,
+  existingFirestore?: Firestore
 ): Promise<WeeklySubscriber[]> {
   try {
-    const firestore = new Firestore({ projectId, databaseId: databaseId || DEFAULT_FIRESTORE_DB });
+    const firestore =
+      existingFirestore || new Firestore({ projectId, databaseId: databaseId || DEFAULT_FIRESTORE_DB });
     const snapshot = await firestore.collection('users').get();
     const subscribers: WeeklySubscriber[] = [];
     for (const doc of snapshot.docs) {
@@ -426,6 +428,31 @@ export async function fetchFirestoreWeeklySubscribers(
 
 export function buildWeeklyDispatchId(isoYear: number, isoWeek: number, email: string): string {
   return `weekly_${isoYear}_w${isoWeek}_${buildEmailIdempotencyHash(email)}`;
+}
+
+export async function loadSentWeeklyDispatchDocs(
+  firestore: Firestore,
+  docIds: string[]
+): Promise<Map<string, Record<string, any>>> {
+  const result = new Map<string, Record<string, any>>();
+  const uniqueIds = Array.from(new Set(docIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return result;
+
+  try {
+    const col = firestore.collection('alert_dispatches');
+    for (let i = 0; i < uniqueIds.length; i += 100) {
+      const refs = uniqueIds.slice(i, i + 100).map((id) => col.doc(id));
+      const snaps = await firestore.getAll(...refs);
+      for (const snap of snaps) {
+        if (snap.exists) {
+          result.set(snap.id, snap.data() || {});
+        }
+      }
+    }
+  } catch (err: any) {
+    console.warn(`Failed batch alert_dispatches lookup: ${err.message}`);
+  }
+  return result;
 }
 
 export async function hasWeeklyDigestBeenSent(
@@ -563,7 +590,8 @@ export async function runDispatchWeeklyDigest(options?: {
   }
 
   // 3. Production subscriber loop
-  const subscribers = await fetchFirestoreWeeklySubscribers(projectId, databaseId);
+  const firestore = new Firestore({ projectId, databaseId: databaseId || DEFAULT_FIRESTORE_DB });
+  const subscribers = await fetchFirestoreWeeklySubscribers(projectId, databaseId, firestore);
   console.log(`Found ${subscribers.length} active weekly digest subscriber(s) in Firestore.`);
 
   if (subscribers.length === 0 && !dryRun) {
@@ -571,13 +599,25 @@ export async function runDispatchWeeklyDigest(options?: {
     return;
   }
 
-  const firestore = new Firestore({ projectId, databaseId: databaseId || DEFAULT_FIRESTORE_DB });
+  // Batch-load all candidate alert_dispatches docs upfront via getAll() (b01234aa)
+  const candidateDispatchIds: string[] = [];
+  for (const sub of subscribers) {
+    const dispatchId = buildWeeklyDispatchId(isoYear, isoWeek, sub.email);
+    candidateDispatchIds.push(dispatchId);
+    const legacyDispatchId = `weekly_${isoYear}_w${isoWeek}_${buildLegacyEmailKey(sub.email)}`;
+    if (legacyDispatchId !== dispatchId) {
+      candidateDispatchIds.push(legacyDispatchId);
+    }
+  }
+  const sentDispatchesMap = await loadSentWeeklyDispatchDocs(firestore, candidateDispatchIds);
+
   let totalSent = 0;
   let hasAttemptedSend = false;
   const isDev = isDevEnvironment();
 
   for (const sub of subscribers) {
     const email = sub.email;
+    const normalizedEmail = email.trim().toLowerCase();
     const subChanges = filterChangesForSubscriber(changes, sub);
     if (subChanges.length === 0) {
       continue;
@@ -586,8 +626,16 @@ export async function runDispatchWeeklyDigest(options?: {
     const dispatchId = buildWeeklyDispatchId(isoYear, isoWeek, email);
     const legacyDispatchId = `weekly_${isoYear}_w${isoWeek}_${buildLegacyEmailKey(email)}`;
 
-    if (await hasWeeklyDigestBeenSent(firestore, dispatchId, email, legacyDispatchId)) {
+    if (sentDispatchesMap.has(dispatchId)) {
       continue;
+    }
+    if (legacyDispatchId !== dispatchId && sentDispatchesMap.has(legacyDispatchId)) {
+      const recordedEmail = String(sentDispatchesMap.get(legacyDispatchId)?.recipient_email || '')
+        .trim()
+        .toLowerCase();
+      if (recordedEmail === normalizedEmail) {
+        continue;
+      }
     }
 
     if (dryRun) {
