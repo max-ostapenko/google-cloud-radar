@@ -824,17 +824,35 @@ const ecosystemList: EcosystemGroup[] = (taxonomyData.ecosystems || []).map((eco
     const closeBtn = document.getElementById('sidebarCloseBtn');
     const backdrop = document.getElementById('sidebarBackdrop');
 
+    const mobileQuery = window.matchMedia('(max-width: 900px)');
+
+    function syncDrawerInert() {
+      if (!sidebar) return;
+      const isHiddenDrawer = mobileQuery.matches && !sidebar.classList.contains('is-open');
+      sidebar.inert = isHiddenDrawer;
+      if (isHiddenDrawer) {
+        sidebar.setAttribute('aria-hidden', 'true');
+      } else {
+        sidebar.removeAttribute('aria-hidden');
+      }
+    }
+
     function openSidebar() {
       if (sidebar) sidebar.classList.add('is-open');
       if (backdrop) backdrop.classList.add('is-active');
       document.body.style.overflow = 'hidden';
+      syncDrawerInert();
     }
 
     function closeSidebar() {
       if (sidebar) sidebar.classList.remove('is-open');
       if (backdrop) backdrop.classList.remove('is-active');
       document.body.style.overflow = '';
+      syncDrawerInert();
     }
+
+    syncDrawerInert();
+    mobileQuery.addEventListener('change', syncDrawerInert);
 
     toggleBtn?.addEventListener('click', (e) => {
       e.stopPropagation();

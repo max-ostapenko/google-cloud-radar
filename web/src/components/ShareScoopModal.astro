@@ -79,8 +79,10 @@
             class="intent-btn twitter-btn"
           >
             <span>Post on X</span>
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
             </svg>
           </a>
         </div>
@@ -206,7 +208,19 @@
     const agentArea = document.getElementById('shareAgentTextarea') as HTMLTextAreaElement;
     const agentCount = document.getElementById('shareAgentCount');
 
+    let previouslyFocused: HTMLElement | null = null;
+    const modalCard = backdrop.querySelector('.share-modal-card') as HTMLElement | null;
+
+    function getFocusableElements(): HTMLElement[] {
+      if (!modalCard) return [];
+      const selector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      return Array.from(modalCard.querySelectorAll<HTMLElement>(selector)).filter(
+        (el) => el.offsetParent !== null
+      );
+    }
+
     function openModal(data: SharePayload) {
+      previouslyFocused = document.activeElement as HTMLElement | null;
       const permalink = `https://google-cloud-radar.com/changes/${data.slug}`;
       const methods = data.methods || [];
 
@@ -261,11 +275,16 @@
 
       backdrop.style.display = 'flex';
       backdrop.setAttribute('aria-hidden', 'false');
+      requestAnimationFrame(() => {
+        (closeBtn as HTMLElement | null)?.focus();
+      });
     }
 
     function closeModal() {
       backdrop.style.display = 'none';
       backdrop.setAttribute('aria-hidden', 'true');
+      previouslyFocused?.focus?.();
+      previouslyFocused = null;
     }
 
     closeBtn?.addEventListener('click', closeModal);
@@ -274,9 +293,39 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && backdrop.style.display === 'flex') {
+      if (backdrop.style.display !== 'flex') return;
+      if (e.key === 'Escape') {
         closeModal();
+        return;
       }
+      if (e.key === 'Tab') {
+        const focusables = getFocusableElements();
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
+    linkedInIntent?.addEventListener('click', () => {
+      const postText = linkedInArea?.value;
+      if (!postText) return;
+      navigator.clipboard?.writeText(postText).then(() => {
+        const label = linkedInIntent.querySelector('span');
+        if (label) {
+          const orig = label.textContent || 'Share on LinkedIn';
+          label.textContent = 'Copied & Opening...';
+          setTimeout(() => {
+            label.textContent = orig;
+          }, 1800);
+        }
+      }).catch(() => {});
     });
 
     // Listen to global open event
@@ -454,12 +503,16 @@
     display: flex;
     border-bottom: 1px solid var(--border-subtle);
     gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
 
   .tab-btn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
+    white-space: nowrap;
     padding: 8px 14px;
     background: none;
     border: none;

@@ -71,7 +71,7 @@ const allBreakingReasons = siblings
           ))}
         </span>
       ) : (
-        <span class="api-code" title="Discovery API Identifier">`{entry.api}`</span>
+        <span class="api-code" title="Discovery API Identifier">{entry.api}</span>
       )}
       <span class="meta-separator">•</span>
       <time datetime={entry.date} class="entry-date">{formattedDate}</time>
@@ -105,7 +105,7 @@ const allBreakingReasons = siblings
 
   <h3 class="card-title">
     <a href={`/changes/${entry.slug}`} class="title-link">
-      {entry.title}
+      {stripMarkdownToPlainText(entry.title)}
     </a>
   </h3>
 
@@ -131,11 +131,11 @@ const allBreakingReasons = siblings
               {sib.extractedMethods.length} methods
             </span>
             <a href={`/changes/${entry.slug}#version=${sib.version}`} class="card-version-title">
-              {sib.title}
+              {stripMarkdownToPlainText(sib.title)}
             </a>
           </div>
           {sib.summary && (
-            <p class="card-version-summary">{sib.summary}</p>
+            <p class="card-version-summary">{stripMarkdownToPlainText(sib.summary)}</p>
           )}
         </div>
       ))}

@@ -258,12 +258,25 @@ const sortedServices = [...services].sort((a, b) => {
       });
     }
 
+    let previouslyFocused: HTMLElement | null = null;
+    const modalCard = backdrop.querySelector('.alerts-modal') as HTMLElement | null;
+
+    function getFocusableElements(): HTMLElement[] {
+      if (!modalCard) return [];
+      const selector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      return Array.from(modalCard.querySelectorAll<HTMLElement>(selector)).filter(
+        (el) => el.offsetParent !== null
+      );
+    }
+
     function openModal() {
+      previouslyFocused = document.activeElement as HTMLElement | null;
       if (backdrop) {
         backdrop.style.display = 'flex';
         backdrop.setAttribute('aria-hidden', 'false');
       }
       requestAnimationFrame(() => {
+        closeBtn?.focus();
         setTimeout(() => {
           ensureFirebaseAuth();
         }, 0);
@@ -275,11 +288,34 @@ const sortedServices = [...services].sort((a, b) => {
         backdrop.style.display = 'none';
         backdrop.setAttribute('aria-hidden', 'true');
       }
+      previouslyFocused?.focus?.();
+      previouslyFocused = null;
     }
 
     closeBtn?.addEventListener('click', closeModal);
     backdrop?.addEventListener('click', (e) => {
       if (e.target === backdrop) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!backdrop || backdrop.style.display !== 'flex') return;
+      if (e.key === 'Escape') {
+        closeModal();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusables = getFocusableElements();
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     });
 
     // Listen to global open trigger
