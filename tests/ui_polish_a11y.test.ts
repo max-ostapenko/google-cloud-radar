@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { buildPermalink } from '../web/src/lib/share';
 
@@ -72,5 +72,40 @@ describe('Cluster 12 search performance, a11y, dark mode & UI polish', () => {
     expect(slugHtml).toContain('data-detail-share-btn');
     expect(slugHtml).toContain('renderHeroImpactBadge');
     expect(slugHtml).toContain("detailShareBtn.setAttribute('data-share-version', version)");
+  });
+
+  it('adds /services and /timeline hubs, exposes service feed links, fixes mobile overflow, and supports route-aware search (Cluster 16)', () => {
+    expect(existsSync(resolve(ROOT, 'web/src/pages/services/index.astro'))).toBe(true);
+    expect(existsSync(resolve(ROOT, 'web/src/pages/timeline/index.astro'))).toBe(true);
+
+    const headerHtml = readWebFile('src/components/Header.astro');
+    expect(headerHtml).toContain('href="/services"');
+    expect(headerHtml).toContain('href="/timeline"');
+    expect(headerHtml).toContain('min-width: 0;');
+
+    const cardHtml = readWebFile('src/components/ChangeCard.astro');
+    expect(cardHtml).toContain('overflow-wrap: anywhere;');
+
+    const serviceHtml = readWebFile('src/pages/services/[service].astro');
+    expect(serviceHtml).toContain('serviceInfo.category || serviceInfo.ecosystem');
+    expect(serviceHtml).toContain('/rss.xml');
+    expect(serviceHtml).toContain('/atom.xml');
+    expect(serviceHtml).toContain('/llms.txt');
+    expect(serviceHtml).toContain('/feed.json');
+    expect(serviceHtml).toContain('applyServiceInlineSearch');
+
+    const sidebarHtml = readWebFile('src/components/Sidebar.astro');
+    expect(sidebarHtml).not.toContain("globalInput.addEventListener('input'");
+
+    const indexHtml = readWebFile('src/pages/index.astro');
+    expect(indexHtml).toContain("else if (paramQ && paramQ.trim())");
+    expect(indexHtml).toContain("if (!timeline && q && q.trim()) timeline = 'all';");
+
+    const distServices = resolve(ROOT, 'web/dist/services/index.html');
+    const distTimeline = resolve(ROOT, 'web/dist/timeline/index.html');
+    if (existsSync(distServices)) {
+      expect(readFileSync(distServices, 'utf8')).toContain('Monitored Google Cloud');
+      expect(readFileSync(distTimeline, 'utf8')).toContain('Monthly Google Cloud API Timeline');
+    }
   });
 });

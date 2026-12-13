@@ -1,0 +1,286 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { ECOSYSTEMS, getServicesList, type ServiceInfo } from '../../lib/feed';
+
+const services = await getServicesList();
+const totalBreaking = services.reduce((sum, s) => sum + s.breakingCount, 0);
+const activeServicesCount = services.filter((s) => s.count > 0).length;
+
+const servicesByEcosystem = ECOSYSTEMS.map((eco) => ({
+  ecosystem: eco,
+  items: services
+    .filter((s) => s.ecosystem === eco)
+    .sort((a, b) => b.count - a.count || a.service.localeCompare(b.service)),
+})).filter((group) => group.items.length > 0);
+
+const otherItems = services.filter(
+  (s) => !ECOSYSTEMS.includes(s.ecosystem)
+);
+if (otherItems.length > 0) {
+  servicesByEcosystem.push({
+    ecosystem: 'More',
+    items: otherItems,
+  });
+}
+
+const siteOrigin = (Astro.site ? Astro.site.toString() : 'https://google-cloud-radar.com').replace(/\/+$/, '');
+const pageTitle = 'Monitored Google Cloud APIs & Services — Google Cloud Radar';
+const pageDescription = `Directory of ${services.length} monitored Google Cloud and Google APIs grouped by ecosystem, with real-time changelogs, RSS, Atom, JSON, and llms.txt feeds.`;
+
+const schemaData = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: pageTitle,
+  description: pageDescription,
+  url: `${siteOrigin}/services`,
+  isPartOf: {
+    '@type': 'WebSite',
+    '@id': `${siteOrigin}/#website`,
+    name: 'Google Cloud Radar',
+    url: siteOrigin,
+  },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: services.length,
+    itemListElement: services.slice(0, 100).map((svc: ServiceInfo, idx: number) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      url: `${siteOrigin}/services/${svc.slug}`,
+      name: svc.service,
+    })),
+  },
+};
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  ogImage="/og-image.png"
+  schemaData={schemaData}
+>
+  <div class="hub-directory-container">
+    <Breadcrumbs items={[{ label: 'Radar Feed', href: '/' }, { label: 'Services Directory' }]} />
+
+    <header class="hub-hero">
+      <div class="hub-hero-main">
+        <span class="hub-eyebrow">Service Coverage</span>
+        <h1 class="hub-title">Monitored Google Cloud &amp; Google APIs</h1>
+        <p class="hub-subtitle">
+          Browse {services.length} monitored APIs ({activeServicesCount} with recorded changes, {totalBreaking} breaking alerts) and access per-service changelogs and syndication feeds.
+        </p>
+      </div>
+      <div class="hub-hero-actions">
+        <a href="/timeline" class="hub-link-btn">View Monthly Timeline →</a>
+      </div>
+    </header>
+
+    <div class="ecosystem-sections">
+      {servicesByEcosystem.map((group) => (
+        <section class="ecosystem-card" aria-label={`${group.ecosystem} Services`}>
+          <div class="ecosystem-card-header">
+            <h2 class="ecosystem-title">{group.ecosystem}</h2>
+            <span class="ecosystem-count">{group.items.length} services</span>
+          </div>
+          <div class="services-grid">
+            {group.items.map((svc) => (
+              <a href={`/services/${svc.slug}`} class="service-directory-card">
+                <div class="service-card-top">
+                  <strong class="service-card-name">{svc.service}</strong>
+                  <div class="service-card-counts">
+                    <span class="service-count-pill">{svc.count}</span>
+                    {svc.breakingCount > 0 && (
+                      <span class="service-breaking-pill" title={`${svc.breakingCount} breaking changes`}>
+                        {svc.breakingCount} breaking
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {svc.category && svc.category !== group.ecosystem && (
+                  <span class="service-card-category">{svc.category}</span>
+                )}
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .hub-directory-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-bottom: 32px;
+  }
+
+  .hub-hero {
+    background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-surface-hover) 100%);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .hub-eyebrow {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--google-blue-text);
+    background-color: var(--google-blue-subtle);
+    padding: 3px 10px;
+    border-radius: var(--radius-full);
+    margin-bottom: 10px;
+  }
+
+  .hub-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    letter-spacing: -0.4px;
+  }
+
+  .hub-subtitle {
+    font-size: 14px;
+    color: var(--text-secondary);
+    max-width: 680px;
+  }
+
+  .hub-link-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--google-blue-text);
+    background-color: var(--google-blue-subtle);
+    border: 1px solid var(--google-blue-border);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+  }
+
+  .hub-link-btn:hover {
+    text-decoration: none;
+    border-color: var(--google-blue);
+  }
+
+  .ecosystem-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .ecosystem-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .ecosystem-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .ecosystem-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .ecosystem-count {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+  }
+
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+  }
+
+  .service-directory-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-page);
+    text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .service-directory-card:hover {
+    border-color: var(--google-blue);
+    transform: translateY(-1px);
+    text-decoration: none;
+  }
+
+  .service-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .service-card-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  .service-card-counts {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .service-count-pill {
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+    background-color: var(--bg-surface-hover);
+    border: 1px solid var(--border-subtle);
+    padding: 1px 6px;
+    border-radius: var(--radius-full);
+  }
+
+  .service-breaking-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    color: var(--google-red-text);
+    background-color: var(--google-red-subtle);
+    border: 1px solid var(--google-red-border);
+    padding: 1px 6px;
+    border-radius: var(--radius-full);
+  }
+
+  .service-card-category {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+</style>

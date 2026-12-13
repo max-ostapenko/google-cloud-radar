@@ -193,6 +193,14 @@ const schemaData = {
     <!-- Month Cards Stream -->
     <div class="month-cards-stream" id="cards-container">
       <h2 class="sr-only">{group.label} Updates Stream</h2>
+      <div id="timeline-inline-search-banner" class="inline-search-banner" style="display: none;" role="status" aria-live="polite">
+        <span id="timeline-inline-search-text"></span>
+        <div class="inline-search-actions">
+          <button id="timeline-inline-search-clear" class="inline-search-clear-btn" type="button">Clear</button>
+          <a id="timeline-inline-search-all" class="inline-search-all-link" href="/">Search all services →</a>
+        </div>
+      </div>
+
       <div class="in-month-empty-state" id="in-month-empty" style="display: none;">
         <p>No <strong>{group.label}</strong> updates match the active filter.</p>
         <button class="in-month-reset-btn" id="reset-in-month-btn" type="button">Reset Filters</button>
@@ -216,10 +224,16 @@ const schemaData = {
   const shareBtn = document.getElementById('share-month-btn');
   const shareBtnText = document.getElementById('share-btn-text');
   const resetBtn = document.getElementById('reset-in-month-btn');
+  const globalSearchInput = document.getElementById('global-search-input') as HTMLInputElement | null;
+  const searchBanner = document.getElementById('timeline-inline-search-banner');
+  const searchBannerText = document.getElementById('timeline-inline-search-text');
+  const searchBannerClear = document.getElementById('timeline-inline-search-clear');
+  const searchBannerAllLink = document.getElementById('timeline-inline-search-all') as HTMLAnchorElement | null;
 
   // Read URL query params
   const urlParams = new URLSearchParams(window.location.search);
   let activeFilter = urlParams.get('filter') || 'all';
+  let inlineQuery = '';
 
   const filterLabels: Record<string, string> = {
     all: 'updates',
@@ -247,15 +261,22 @@ const schemaData = {
       }
     });
 
+    const tokens = inlineQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+
     cards.forEach((card) => {
       const cardBreaking = card.getAttribute('data-breaking') === 'true';
       const cardImpact = card.getAttribute('data-impact');
+      const cardText = (card.getAttribute('data-text') || '').toLowerCase();
 
       let matches = true;
       if (filter === 'breaking') {
         matches = cardBreaking;
       } else if (filter === 'high-impact') {
         matches = cardImpact === 'high';
+      }
+
+      if (matches && tokens.length > 0) {
+        matches = tokens.every((t) => cardText.includes(t));
       }
 
       if (matches) {
@@ -265,6 +286,18 @@ const schemaData = {
         card.style.display = 'none';
       }
     });
+
+    if (searchBanner && searchBannerText) {
+      if (tokens.length > 0) {
+        searchBanner.style.display = 'flex';
+        searchBannerText.textContent = `Filtered to ${visibleCount} matching update${visibleCount === 1 ? '' : 's'} for "${inlineQuery.trim()}"`;
+        if (searchBannerAllLink) {
+          searchBannerAllLink.href = `/?q=${encodeURIComponent(inlineQuery.trim())}&timeline=all`;
+        }
+      } else {
+        searchBanner.style.display = 'none';
+      }
+    }
 
     if (resultsCountText) {
       const label = filterLabels[filter] || 'updates';
@@ -290,9 +323,22 @@ const schemaData = {
 
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
+      inlineQuery = '';
+      if (globalSearchInput) globalSearchInput.value = '';
       applyFilter('all');
     });
   }
+
+  globalSearchInput?.addEventListener('input', () => {
+    inlineQuery = globalSearchInput.value;
+    applyFilter(activeFilter);
+  });
+
+  searchBannerClear?.addEventListener('click', () => {
+    inlineQuery = '';
+    if (globalSearchInput) globalSearchInput.value = '';
+    applyFilter(activeFilter);
+  });
 
   // Share view link with clipboard copy toast
   if (shareBtn) {
@@ -669,5 +715,42 @@ const schemaData = {
       width: 100%;
       justify-content: center;
     }
+  }
+
+  .inline-search-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--google-blue-border);
+    background-color: var(--google-blue-subtle);
+    color: var(--google-blue-text);
+    font-size: 13px;
+  }
+
+  .inline-search-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .inline-search-clear-btn {
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .inline-search-all-link {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--google-blue-text);
   }
 </style>

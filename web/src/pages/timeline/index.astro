@@ -1,0 +1,215 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { deduplicateFeedSiblingVersions, getAllFeedEntries, groupEntriesByMonth } from '../../lib/feed';
+
+const entries = deduplicateFeedSiblingVersions(await getAllFeedEntries());
+const monthGroups = groupEntriesByMonth(entries);
+const totalBreaking = entries.filter((e) => e.breaking).length;
+
+const siteOrigin = (Astro.site ? Astro.site.toString() : 'https://google-cloud-radar.com').replace(/\/+$/, '');
+const pageTitle = 'Monthly API Changelog Archive — Google Cloud Radar';
+const pageDescription = `Browse ${monthGroups.length} monthly archives tracking ${entries.length} Google Cloud and Google API updates (${totalBreaking} breaking alerts).`;
+
+const schemaData = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: pageTitle,
+  description: pageDescription,
+  url: `${siteOrigin}/timeline`,
+  isPartOf: {
+    '@type': 'WebSite',
+    '@id': `${siteOrigin}/#website`,
+    name: 'Google Cloud Radar',
+    url: siteOrigin,
+  },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: monthGroups.length,
+    itemListElement: monthGroups.map((g, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      url: `${siteOrigin}/timeline/${g.key}`,
+      name: `${g.label} (${g.totalCount} updates)`,
+    })),
+  },
+};
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  ogImage="/og-image.png"
+  schemaData={schemaData}
+>
+  <div class="timeline-archive-container">
+    <Breadcrumbs items={[{ label: 'Radar Feed', href: '/' }, { label: 'Monthly Timeline' }]} />
+
+    <header class="timeline-hub-hero">
+      <div>
+        <span class="hub-eyebrow">Changelog Archive</span>
+        <h1 class="hub-title">Monthly Google Cloud API Timeline</h1>
+        <p class="hub-subtitle">
+          Historical monthly rollups covering {entries.length} API changes and {totalBreaking} breaking evolutions across Google Discovery APIs.
+        </p>
+      </div>
+      <a href="/services" class="hub-link-btn">Browse Services Directory →</a>
+    </header>
+
+    <div class="months-grid">
+      {monthGroups.map((group) => (
+        <a href={`/timeline/${group.key}`} class="month-archive-card">
+          <div class="month-card-header">
+            <h2 class="month-card-title">{group.label}</h2>
+            <span class="month-card-key">{group.key}</span>
+          </div>
+          <div class="month-card-stats">
+            <span class="month-stat-pill">{group.totalCount} update{group.totalCount === 1 ? '' : 's'}</span>
+            {group.breakingCount > 0 && (
+              <span class="month-breaking-pill">{group.breakingCount} breaking</span>
+            )}
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .timeline-archive-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-bottom: 32px;
+  }
+
+  .timeline-hub-hero {
+    background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-surface-hover) 100%);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .hub-eyebrow {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--google-blue-text);
+    background-color: var(--google-blue-subtle);
+    padding: 3px 10px;
+    border-radius: var(--radius-full);
+    margin-bottom: 10px;
+  }
+
+  .hub-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    letter-spacing: -0.4px;
+  }
+
+  .hub-subtitle {
+    font-size: 14px;
+    color: var(--text-secondary);
+    max-width: 660px;
+  }
+
+  .hub-link-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--google-blue-text);
+    background-color: var(--google-blue-subtle);
+    border: 1px solid var(--google-blue-border);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+  }
+
+  .hub-link-btn:hover {
+    text-decoration: none;
+    border-color: var(--google-blue);
+  }
+
+  .months-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+  }
+
+  .month-archive-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    text-decoration: none;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .month-archive-card:hover {
+    border-color: var(--google-blue);
+    transform: translateY(-1px);
+    text-decoration: none;
+  }
+
+  .month-card-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .month-card-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .month-card-key {
+    font-size: 11.5px;
+    font-family: var(--font-mono);
+    color: var(--text-tertiary);
+  }
+
+  .month-card-stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .month-stat-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background-color: var(--bg-surface-hover);
+    border: 1px solid var(--border-subtle);
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+  }
+
+  .month-breaking-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--google-red-text);
+    background-color: var(--google-red-subtle);
+    border: 1px solid var(--google-red-border);
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+  }
+</style>

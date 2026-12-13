@@ -73,7 +73,9 @@ const { currentPath = '/' } = Astro.props;
     </button>
 
     <nav class="nav-links">
-      <a href="/stats" class={currentPath === '/stats' ? 'active' : ''}>Stats</a>
+      <a href="/services" class={currentPath.startsWith('/services') ? 'active' : ''}>Services</a>
+      <a href="/timeline" class={`nav-timeline-link${currentPath.startsWith('/timeline') ? ' active' : ''}`}>Timeline</a>
+      <a href="/stats" class={currentPath.startsWith('/stats') ? 'active' : ''}>Stats</a>
     </nav>
 
     <div class="auth-header-container" id="headerAuthContainer">
@@ -722,11 +724,20 @@ const { currentPath = '/' } = Astro.props;
   }
 
   @media (max-width: 900px) {
-    .mobile-sidebar-toggle {
-      display: inline-flex;
+    .header-left {
+      min-width: 0;
+      gap: 8px;
+      flex: 1 1 auto;
     }
     .header-right {
+      flex-shrink: 0;
       gap: 10px;
+    }
+    .mobile-sidebar-toggle,
+    .mobile-search-toggle {
+      display: inline-flex;
+      min-width: 40px;
+      min-height: 40px;
     }
     .nav-links {
       gap: 6px;
@@ -740,15 +751,25 @@ const { currentPath = '/' } = Astro.props;
     }
     .brand-logo {
       gap: 8px;
+      min-width: 0;
+    }
+    .brand-text {
+      min-width: 0;
     }
     .brand-title {
       font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .canary-tag {
       display: none;
     }
     .nav-links {
       gap: 4px;
+    }
+    .nav-links .nav-timeline-link {
+      display: none;
     }
     .nav-links a {
       padding: 5px 6px;
@@ -768,11 +789,23 @@ const { currentPath = '/' } = Astro.props;
   }
 
   @media (max-width: 480px) {
+    .nav-links {
+      display: none;
+    }
+    .header-right {
+      gap: 6px;
+    }
     .header-alerts-btn span {
       display: none;
     }
     .header-alerts-btn {
       padding: 6px 8px;
+      min-width: 40px;
+      min-height: 40px;
+      justify-content: center;
+    }
+    .header-signin-btn {
+      min-height: 36px;
     }
   }
 
