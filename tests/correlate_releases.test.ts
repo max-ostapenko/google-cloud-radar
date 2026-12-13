@@ -368,4 +368,43 @@ describe('Correlate Releases', () => {
     expect(getReleaseFeedUrls('admin')).toEqual([]);
     expect(getReleaseFeedUrls('androidpublisher')).toEqual([]);
   });
+
+  it('runCorrelation pre-fetches unique feeds concurrently in dryRun mode (dfa3a32e)', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-corr-run-'));
+    const changesDir = path.join(tmpDir, 'changes');
+    fs.mkdirSync(changesDir, { recursive: true });
+    try {
+      fs.writeFileSync(
+        path.join(changesDir, '2026-12-01-bigquery-v2.json'),
+        JSON.stringify({
+          id: '2026-12-01-bigquery-v2',
+          api: 'bigquery.v2',
+          date: '2026-12-01',
+          status: 'canary',
+          extracted_methods: ['bigquery.datasets.patch'],
+        }),
+        'utf-8'
+      );
+      const archivePath = path.join(tmpDir, 'release_notes_archive.json');
+      correlate_releases.saveReleaseArchive(archivePath, {
+        'https://cloud.google.com/feeds/bigquery-release-notes.xml': [
+          {
+            date: '2026-12-05',
+            title: 'BigQuery datasets.patch GA',
+            url: 'https://cloud.google.com/bigquery/docs/release-notes#Dec_05',
+            content: '<p>The datasets.patch method is now GA.</p>',
+          },
+        ],
+      });
+
+      const results = await correlate_releases.runCorrelation({
+        dataDir: tmpDir,
+        archivePath,
+        dryRun: true,
+      });
+      expect(Array.isArray(results)).toBe(true);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

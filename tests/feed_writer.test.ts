@@ -393,4 +393,48 @@ describe('compareRevisions', () => {
       'Pass useLegacySql=false',
     ]);
   });
+
+  it('parseJsonChangeFile computes deterministic content_hash independent of last_updated_at (4326bb2c)', async () => {
+    const filePath = path.join(TMP_DATA_DIR, 'changes/2026-12-15-bigquery-v2.json');
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(
+      filePath,
+      JSON.stringify({
+        id: '2026-12-15-bigquery-v2',
+        api: 'bigquery.v2',
+        service: 'BigQuery',
+        date: '2026-12-15',
+        title: 'BigQuery Hash Test',
+        summary: 'Initial summary',
+        impact: 'medium',
+        breaking: false,
+      }),
+      'utf-8'
+    );
+
+    const docA = seed_prod_firestore.parseJsonChangeFile(filePath);
+    await new Promise((r) => setTimeout(r, 15));
+    const docB = seed_prod_firestore.parseJsonChangeFile(filePath);
+
+    expect(docA.content_hash).toBeTruthy();
+    expect(docA.last_updated_at).not.toBe(docB.last_updated_at);
+    expect(docA.content_hash).toBe(docB.content_hash);
+
+    fs.writeFileSync(
+      filePath,
+      JSON.stringify({
+        id: '2026-12-15-bigquery-v2',
+        api: 'bigquery.v2',
+        service: 'BigQuery',
+        date: '2026-12-15',
+        title: 'BigQuery Hash Test',
+        summary: 'Updated summary',
+        impact: 'high',
+        breaking: true,
+      }),
+      'utf-8'
+    );
+    const docC = seed_prod_firestore.parseJsonChangeFile(filePath);
+    expect(docC.content_hash).not.toBe(docA.content_hash);
+  });
 });

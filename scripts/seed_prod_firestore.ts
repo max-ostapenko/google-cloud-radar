@@ -3,6 +3,7 @@
  * directly into Google Cloud Firestore using the official @google-cloud/firestore SDK.
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -90,13 +91,25 @@ export function parseJsonChangeFile(filePath: string): Record<string, any> {
     doc.generated_at = String(data.generated_at);
   }
 
+  doc.content_hash = computeChangeContentHash(doc);
+
   return doc;
+}
+
+export function computeChangeContentHash(doc: Record<string, any>): string {
+  const hashable: Record<string, any> = {};
+  for (const key of Object.keys(doc).sort()) {
+    if (key === 'last_updated_at' || key === 'content_hash') continue;
+    hashable[key] = doc[key];
+  }
+  return crypto.createHash('sha256').update(JSON.stringify(hashable)).digest('hex').slice(0, 24);
 }
 
 export async function seedFirestore(options: {
   projectId: string;
   databaseId?: string;
   dataDir?: string;
+  force?: boolean;
 }): Promise<number> {
   const targetDir = options.dataDir
     ? path.resolve(options.dataDir)
@@ -125,31 +138,53 @@ export async function seedFirestore(options: {
     databaseId,
   });
 
+  const existingHashes = new Map<string, string>();
+  if (!options.force) {
+    const existingSnap = await firestore.collection('changes').select('content_hash').get();
+    for (const d of existingSnap.docs) {
+      const h = d.data()?.content_hash;
+      if (typeof h === 'string' && h.length > 0) {
+        existingHashes.set(d.id, h);
+      }
+    }
+  }
+
+  const docsToUpsert: Record<string, any>[] = [];
+  let skippedCount = 0;
+
+  for (const file of files) {
+    const filePath = path.join(targetDir, file);
+    try {
+      const doc = parseJsonChangeFile(filePath);
+      if (!options.force && existingHashes.get(doc.slug) === doc.content_hash) {
+        skippedCount++;
+        continue;
+      }
+      docsToUpsert.push(doc);
+    } catch (err: any) {
+      console.error(`❌ Failed ${file}: ${err.message}`);
+    }
+  }
+
   let successCount = 0;
   const batchSize = 100;
-  for (let i = 0; i < files.length; i += batchSize) {
-    const batchFiles = files.slice(i, i + batchSize);
+  for (let i = 0; i < docsToUpsert.length; i += batchSize) {
+    const batchDocs = docsToUpsert.slice(i, i + batchSize);
     const writeBatch = firestore.batch();
 
-    for (const file of batchFiles) {
-      const filePath = path.join(targetDir, file);
-      try {
-        const doc = parseJsonChangeFile(filePath);
-        const ref = firestore.collection('changes').doc(doc.slug);
-        writeBatch.set(ref, doc, { merge: true });
-        successCount++;
-        const statusIcon = doc.is_breaking ? '⚠️' : '✨';
-        console.log(`[${successCount}/${files.length}] ${statusIcon} Upserted: ${doc.slug} (${doc.service_name})`);
-      } catch (err: any) {
-        console.error(`❌ Failed ${file}: ${err.message}`);
-      }
+    for (const doc of batchDocs) {
+      const ref = firestore.collection('changes').doc(doc.slug);
+      writeBatch.set(ref, doc, { merge: true });
+      successCount++;
+      const statusIcon = doc.is_breaking ? '⚠️' : '✨';
+      console.log(`[${successCount}/${docsToUpsert.length}] ${statusIcon} Upserted: ${doc.slug} (${doc.service_name})`);
     }
 
     await writeBatch.commit();
   }
 
   console.log(
-    `\n🎉 Successfully migrated ${successCount}/${files.length} changes to Cloud Firestore in ${options.projectId}!`
+    `\n🎉 Firestore sync complete for ${options.projectId}: ${successCount} upserted, ${skippedCount} unchanged skipped (${files.length} total).`
   );
   return successCount;
 }
@@ -162,8 +197,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const databaseId = databaseIdx !== -1 ? args[databaseIdx + 1] : DEFAULT_FIRESTORE_DB;
   const dataDirIdx = args.indexOf('--data-dir');
   const dataDir = dataDirIdx !== -1 ? args[dataDirIdx + 1] : undefined;
+  const force = args.includes('--force');
 
-  seedFirestore({ projectId, databaseId, dataDir }).catch((err) => {
+  seedFirestore({ projectId, databaseId, dataDir, force }).catch((err) => {
     console.error('Fatal seed_prod_firestore error:', err);
     process.exit(1);
   });

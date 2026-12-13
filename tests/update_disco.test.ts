@@ -357,4 +357,39 @@ describe('Update Disco', () => {
       expect(sortedA.items[2]).toEqual({ id: 10, extra: 'ten' });
     });
   });
+
+  it('loadDocuments fetches watched schemas concurrently while preserving deterministic order (249883f5)', async () => {
+    const indexPayload = {
+      items: [
+        { name: 'alpha', version: 'v1', discoveryRestUrl: 'https://alpha.googleapis.com/$discovery/rest?version=v1' },
+        { name: 'beta', version: 'v1', discoveryRestUrl: 'https://beta.googleapis.com/$discovery/rest?version=v1' },
+        { name: 'gamma', version: 'v1', discoveryRestUrl: 'https://gamma.googleapis.com/$discovery/rest?version=v1' },
+      ],
+    };
+
+    let active = 0;
+    let maxActive = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (url: string) => {
+        active++;
+        maxActive = Math.max(maxActive, active);
+        // Delay alpha longer than beta/gamma to verify deterministic ordering
+        const delayMs = url.includes('alpha') ? 25 : 5;
+        await new Promise((r) => setTimeout(r, delayMs));
+        active--;
+        const name = url.includes('alpha') ? 'alpha' : url.includes('beta') ? 'beta' : 'gamma';
+        return {
+          ok: true,
+          text: async () => JSON.stringify({ name, revision: '20261213' }),
+        };
+      })
+    );
+
+    const indexDoc = new update_disco.DocumentInfo(JSON.stringify(indexPayload));
+    const docs = await update_disco.loadDocuments(indexDoc, false, 2);
+
+    expect(docs.map((d) => d.filename)).toEqual(['alpha.v1.json', 'beta.v1.json', 'gamma.v1.json']);
+    expect(maxActive).toBe(2);
+  });
 });
