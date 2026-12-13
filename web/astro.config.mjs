@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -109,6 +110,12 @@ export default defineConfig({
   site: 'https://google-cloud-radar.com',
   output: 'static',
   trailingSlash: 'never',
+  build: {
+    concurrency: Math.max(
+      2,
+      Math.min(8, typeof os.availableParallelism === 'function' ? os.availableParallelism() : 4)
+    ),
+  },
   vite: {
     envDir: '..',
   },

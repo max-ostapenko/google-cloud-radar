@@ -303,4 +303,40 @@ describe('Web CWV & cold-load Firebase performance invariants', () => {
     expect(serviceSource).toContain('noindex={entries.length === 0}');
     expect(serviceSource).toContain('entries.filter(isIndexableChange)');
   });
+
+  it('sets build concurrency, caches static OG background, enables HTML CDN caching, and configures Vertex AI & Web Risk feeds (97403eb0 / 22dfc8b8 / e1aad194 / 05d27d81)', () => {
+    const astroConfig = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/astro.config.mjs'),
+      'utf-8'
+    );
+    expect(astroConfig).toMatch(/build:\s*\{[\s\S]*concurrency:/);
+
+    const ogRouteSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/pages/changes/[slug]/og.png.ts'),
+      'utf-8'
+    );
+    expect(ogRouteSource).toContain('getStaticBackgroundRaw');
+    expect(ogRouteSource).toContain('compressionLevel: 6');
+    expect(ogRouteSource).not.toContain('compressionLevel: 9');
+
+    const firebaseConfig = JSON.parse(
+      fs.readFileSync(path.resolve(import.meta.dirname, '../web/firebase.json'), 'utf-8')
+    );
+    const headers = firebaseConfig.hosting.headers;
+    expect(headers[0].source).toBe('**');
+    const cacheHeader = headers[0].headers.find((h: any) => h.key === 'Cache-Control');
+    expect(cacheHeader?.value).toContain('s-maxage=600, stale-while-revalidate=3600');
+    const astroIndex = headers.findIndex((h: any) => h.source === '/_astro/**');
+    expect(astroIndex).toBeGreaterThan(0);
+
+    const taxonomy = JSON.parse(
+      fs.readFileSync(path.resolve(import.meta.dirname, '../data/taxonomy.json'), 'utf-8')
+    );
+    expect(taxonomy.services.aiplatform.release_feed_urls).toContain(
+      'https://cloud.google.com/feeds/vertex-ai-release-notes.xml'
+    );
+    expect(taxonomy.services.webrisk.release_feed_url).toBe(
+      'https://cloud.google.com/feeds/webrisk-release-notes.xml'
+    );
+  });
 });

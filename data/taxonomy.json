@@ -187,7 +187,8 @@
         "vertex"
       ],
       "release_feed_urls": [
-        "https://docs.cloud.google.com/feeds/gemini-enterprise-agent-platform-release-notes.xml"
+        "https://docs.cloud.google.com/feeds/gemini-enterprise-agent-platform-release-notes.xml",
+        "https://cloud.google.com/feeds/vertex-ai-release-notes.xml"
       ]
     },
     "discoveryengine": {
@@ -361,7 +362,8 @@
       "name": "Safe Browsing"
     },
     "webrisk": {
-      "name": "Web Risk"
+      "name": "Web Risk",
+      "release_feed_url": "https://cloud.google.com/feeds/webrisk-release-notes.xml"
     },
     "androidpublisher": {
       "name": "Android Publisher"
