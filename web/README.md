@@ -56,8 +56,7 @@ web/
 │   ├── pages/            # Astro static routes & machine-readable syndication endpoints
 │   └── styles/           # Global design system tokens and Google Cloud theme variables
 ├── scripts/
-│   ├── mock_db_server.js # Pure Node.js mock Firestore REST server (Zero Java)
-│   └── seed_firestore.js # Seed script for local Firestore emulator
+│   └── mock_db_server.js # Pure Node.js mock Firestore REST server (Zero Java)
 ├── firebase.json         # Firebase Hosting & emulator configuration
 └── firestore.rules       # Security rules for Cloud Firestore
 ```

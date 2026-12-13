@@ -346,4 +346,51 @@ describe('compareRevisions', () => {
     );
     expect(saved.impact).toBe('low');
   });
+
+  it('unions same-day metadata and preserves breaking/higher impact on in-place update (8554cb0c)', () => {
+    feed_writer.writeInsight(
+      makeInsight('bigquery.v2', 8, true, {
+        title: 'BigQuery Update',
+        summary: 'Removed jobs.cancel',
+        breaking_reasons: ["Removed API method 'cancel'"],
+        extracted_methods: ['bigquery.jobs.cancel'],
+        target_paths: ['resources.jobs.methods.cancel'],
+        impact: 'high',
+        migration_steps: ['Use jobs.delete instead'],
+      }),
+      '2026-12-14',
+      TMP_DATA_DIR
+    );
+
+    feed_writer.writeInsight(
+      makeInsight('bigquery.v2', 5, false, {
+        title: 'BigQuery Update',
+        summary: 'Removed jobs.cancel and added jobs.query option',
+        breaking_reasons: [],
+        extracted_methods: ['bigquery.jobs.cancel', 'bigquery.jobs.query'],
+        target_paths: ['resources.jobs.methods.query'],
+        impact: 'medium',
+        migration_steps: ['Pass useLegacySql=false'],
+      }),
+      '2026-12-14',
+      TMP_DATA_DIR
+    );
+
+    const merged = JSON.parse(
+      fs.readFileSync(path.join(TMP_DATA_DIR, 'changes/2026-12-14-bigquery-v2.json'), 'utf-8')
+    );
+    expect(merged.breaking).toBe(true);
+    expect(merged.impact).toBe('high');
+    expect(merged.interesting_score).toBe(8);
+    expect(merged.breaking_reasons).toEqual(["Removed API method 'cancel'"]);
+    expect(merged.extracted_methods).toEqual(['bigquery.jobs.cancel', 'bigquery.jobs.query']);
+    expect(merged.target_paths).toEqual([
+      'resources.jobs.methods.cancel',
+      'resources.jobs.methods.query',
+    ]);
+    expect(merged.migration_steps).toEqual([
+      'Use jobs.delete instead',
+      'Pass useLegacySql=false',
+    ]);
+  });
 });
