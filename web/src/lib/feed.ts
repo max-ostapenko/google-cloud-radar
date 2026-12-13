@@ -38,6 +38,27 @@ export function safeJsonLd(data: unknown): string {
     .replaceAll('\u2029', '\\u2029');
 }
 
+export function stripMarkdownToPlainText(raw: unknown, maxLength?: number): string {
+  if (typeof raw !== 'string') return '';
+  let text = raw
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/(\*\*|__)(.*?)\1/g, '$2')
+    .replace(/(^|\s)[*_]([^*_]+)[*_](?=\s|$|[.,;:!?])/g, '$1$2')
+    .replace(/^#+\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (maxLength && maxLength > 1 && text.length > maxLength) {
+    const sliced = text.slice(0, maxLength - 1);
+    const lastSpace = sliced.lastIndexOf(' ');
+    const base = lastSpace > Math.floor(maxLength * 0.5) ? sliced.slice(0, lastSpace) : sliced;
+    text = `${base.trimEnd()}…`;
+  }
+  return text;
+}
+
 export function sanitizeExternalHttpUrl(rawUrl: unknown): string | undefined {
   if (typeof rawUrl !== 'string') return undefined;
   const trimmed = rawUrl.trim();

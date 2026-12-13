@@ -2,7 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ReactionsBar from "../../components/ReactionsBar.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
-import { deduplicateFeedSiblingVersions, getAllFeedEntries, isIndexableChange, partitionSiblingNarratives, slugify, type FeedEntry } from "../../lib/feed";
+import { deduplicateFeedSiblingVersions, getAllFeedEntries, isIndexableChange, partitionSiblingNarratives, slugify, stripMarkdownToPlainText, type FeedEntry } from "../../lib/feed";
 
 export async function getStaticPaths() {
   const entries = deduplicateFeedSiblingVersions(await getAllFeedEntries());
@@ -44,11 +44,14 @@ const dateModifiedIso = modifiedDateRaw.includes("T")
   ? modifiedDateRaw
   : `${modifiedDateRaw}T00:00:00Z`;
 
+const plainSummary = stripMarkdownToPlainText(entry.summary);
+const metaDescription = stripMarkdownToPlainText(entry.summary, 160);
+
 const schemaData = {
   "@context": "https://schema.org",
   "@type": "TechArticle",
   headline: entry.title,
-  description: entry.summary,
+  description: plainSummary,
   datePublished: `${entry.date}T00:00:00Z`,
   dateModified: dateModifiedIso,
   mainEntityOfPage: {
@@ -127,7 +130,7 @@ const shouldIndex = isIndexableChange(entry);
 
 <BaseLayout
   title={`${entry.title} — Google Cloud Radar`}
-  description={entry.summary}
+  description={metaDescription}
   activeServiceSlug={serviceSlug}
   activeCategory={entry.category}
   ogImage={`/changes/${entry.slug}/og.png`}
@@ -186,7 +189,7 @@ const shouldIndex = isIndexableChange(entry);
           </div>
 
           {
-            entry.status === "released" && entry.lead_time_days != null && (
+            entry.status === "released" && entry.lead_time_days != null && entry.lead_time_days > 0 && (
               <>
                 <span class="meta-dot">•</span>
                 <div class="meta-item lead-time-highlight">

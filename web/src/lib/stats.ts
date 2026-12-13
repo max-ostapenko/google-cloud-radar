@@ -1,4 +1,4 @@
-import { getAllFeedEntries, type FeedEntry, type ServiceCategory, slugify } from './feed';
+import { deduplicateFeedSiblingVersions, getAllFeedEntries, type FeedEntry, type ServiceCategory, slugify } from './feed';
 
 export interface ServiceVelocityStat {
   service: string;
@@ -47,7 +47,7 @@ function normalizeCategory(rawCat: string): ServiceCategory {
 }
 
 export async function computeRadarStats(daysWindow: number = 90): Promise<RadarStatsReport> {
-  const allEntries = await getAllFeedEntries();
+  const allEntries = deduplicateFeedSiblingVersions(await getAllFeedEntries());
   return computeRadarStatsFromEntries(allEntries, daysWindow);
 }
 

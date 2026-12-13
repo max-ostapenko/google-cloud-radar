@@ -1,5 +1,5 @@
 ---
-import { getApiBaseAndVersion, slugify, type FeedEntry } from '../lib/feed';
+import { getApiBaseAndVersion, slugify, stripMarkdownToPlainText, type FeedEntry } from '../lib/feed';
 import ReactionsBar from './ReactionsBar.astro';
 
 interface Props {
@@ -142,7 +142,7 @@ const allBreakingReasons = siblings
     </div>
   ) : (
     entry.summary && (
-      <p class="card-summary">{entry.summary}</p>
+      <p class="card-summary">{stripMarkdownToPlainText(entry.summary)}</p>
     )
   )}
 

@@ -282,4 +282,25 @@ describe('Web CWV & cold-load Firebase performance invariants', () => {
     expect(mockServerSource).toContain('PayloadTooLargeError');
     expect(mockServerSource).toContain('InvalidJsonError');
   });
+
+  it('deduplicates stats, guards 0-day lead badge, and noindexes empty service hubs (67123006 / 537b0fb6 / 14c830f1)', () => {
+    const statsSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/lib/stats.ts'),
+      'utf-8'
+    );
+    expect(statsSource).toContain('deduplicateFeedSiblingVersions(await getAllFeedEntries())');
+
+    const slugSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/pages/changes/[slug].astro'),
+      'utf-8'
+    );
+    expect(slugSource).toContain('entry.lead_time_days > 0');
+
+    const serviceSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/pages/services/[service].astro'),
+      'utf-8'
+    );
+    expect(serviceSource).toContain('noindex={entries.length === 0}');
+    expect(serviceSource).toContain('entries.filter(isIndexableChange)');
+  });
 });
