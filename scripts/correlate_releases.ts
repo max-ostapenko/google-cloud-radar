@@ -138,14 +138,20 @@ export function calculateLeadTime(canaryDateStr: string, gaDateStr: string): num
   }
 }
 
+const HTML_ENTITY_MAP: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  '#39': "'",
+  apos: "'",
+  nbsp: ' ',
+};
+
 function decodeHtmlEntities(text: string): string {
-  return text
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&nbsp;/gi, ' ');
+  return text.replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/gi, (match, key: string) => {
+    return HTML_ENTITY_MAP[key.toLowerCase()] ?? match;
+  });
 }
 
 function stripHtmlTags(raw: string): string {
