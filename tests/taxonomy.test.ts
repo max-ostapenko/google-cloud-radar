@@ -310,4 +310,36 @@ describe('Taxonomy', () => {
     expect(getDiscoveryMetaForApi('bigquery').documentationLink).toBe('https://cloud.google.com/bigquery/');
     expect(getDiscoveryMetaForApi('aiplatform').documentationLink).toBe('https://cloud.google.com/vertex-ai/');
   });
+
+  it('does not false-match sibling BigQuery or Vertex AI services via loose substring matching', () => {
+    const bqSub = { all_services: false, watched_services: ['bigquery'] };
+    expect(taxonomy.isChangeWatchedBySubscriber(bqSub, { service: 'BigQuery', api: 'bigquery.v2' })).toBe(true);
+    expect(
+      taxonomy.isChangeWatchedBySubscriber(bqSub, {
+        service: 'BigQuery Reservation API',
+        api: 'bigqueryreservation.v1',
+      })
+    ).toBe(false);
+    expect(
+      taxonomy.isChangeWatchedBySubscriber(bqSub, {
+        service: 'BigQuery Connection API',
+        api: 'bigqueryconnection.v1',
+      })
+    ).toBe(false);
+    expect(
+      taxonomy.isChangeWatchedBySubscriber(bqSub, {
+        service: 'BigQuery Data Policy API',
+        api: 'bigquerydatapolicy.v1',
+      })
+    ).toBe(false);
+
+    const vertexSub = { all_services: false, watched_services: ['vertex-ai'] };
+    expect(taxonomy.isChangeWatchedBySubscriber(vertexSub, { service: 'Vertex AI', api: 'aiplatform.v1' })).toBe(true);
+    expect(
+      taxonomy.isChangeWatchedBySubscriber(vertexSub, {
+        service: 'Vertex AI Agent Builder',
+        api: 'discoveryengine.v1',
+      })
+    ).toBe(false);
+  });
 });
