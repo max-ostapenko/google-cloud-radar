@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import sharp from 'sharp';
-import { deduplicateFeedSiblingVersions, getAllFeedEntries, type FeedEntry } from '../../../lib/feed';
+import { deduplicateFeedSiblingVersions, getAllFeedEntries, stripMarkdownToPlainText, type FeedEntry } from '../../../lib/feed';
 
 export async function getStaticPaths() {
   const entries = deduplicateFeedSiblingVersions(await getAllFeedEntries());
@@ -66,9 +66,9 @@ const MONO_FONT = "DejaVu Sans Mono, Liberation Mono, 'Roboto Mono', monospace";
 export const GET: APIRoute = async ({ props }) => {
   const entry = props.entry as FeedEntry;
 
-  const rawTitle = entry.title || `${entry.service} Update`;
+  const rawTitle = stripMarkdownToPlainText(entry.title || `${entry.service} Update`);
   const rawService = entry.service || 'Google Cloud';
-  const rawSummary = entry.summary || '';
+  const rawSummary = stripMarkdownToPlainText(entry.summary || '');
   const date = escapeXml(entry.date || '');
 
   const isBreaking = entry.breaking;

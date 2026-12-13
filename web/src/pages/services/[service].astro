@@ -8,6 +8,7 @@ import {
   getAllFeedEntries,
   getDiscoveryMetaForApi,
   getServicesList,
+  isIndexableChange,
   slugify,
   type FeedEntry,
 } from '../../lib/feed';
@@ -80,7 +81,11 @@ const breadcrumbItems = [
 
 const siteOrigin = (Astro.site ? Astro.site.toString() : 'https://google-cloud-radar.com').replace(/\/+$/, '');
 const serviceUrl = `${siteOrigin}/services/${serviceInfo.slug}`;
-const pageDescription = `Track real-time unreleased API changes, breaking changes, and method updates for Google Cloud ${serviceInfo.service}.`;
+const serviceDisplayName = /^google\b/i.test(serviceInfo.service)
+  ? serviceInfo.service
+  : `Google Cloud ${serviceInfo.service}`;
+const pageDescription = `Track real-time unreleased API changes, breaking changes, and method updates for ${serviceDisplayName}.`;
+const indexableEntries = entries.filter(isIndexableChange);
 
 const schemaData = {
   "@context": "https://schema.org",
@@ -100,8 +105,8 @@ const schemaData = {
   },
   mainEntity: {
     "@type": "ItemList",
-    numberOfItems: entries.length,
-    itemListElement: entries.slice(0, 50).map((entry, idx) => ({
+    numberOfItems: indexableEntries.length,
+    itemListElement: indexableEntries.slice(0, 50).map((entry, idx) => ({
       "@type": "ListItem",
       position: idx + 1,
       url: `${siteOrigin}/changes/${entry.slug}`,
@@ -118,6 +123,7 @@ const schemaData = {
   activeCategory={serviceInfo.category}
   ogImage="/og-image.png"
   schemaData={schemaData}
+  noindex={entries.length === 0}
 >
   <div class="service-hub-container">
     <!-- Breadcrumb Navigation -->

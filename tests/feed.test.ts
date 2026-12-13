@@ -8,6 +8,7 @@ import {
   renderSafeMarkdown,
   safeJsonLd,
   sanitizeExternalHttpUrl,
+  stripMarkdownToPlainText,
   type FeedEntry,
   type FeedEntryMeta,
 } from '../web/src/lib/feed';
@@ -206,5 +207,17 @@ describe('Feed ISO Timestamps and Published Timestamp Helper', () => {
     expect(sanitizeExternalHttpUrl('//evil.com/path')).toBeUndefined();
     expect(sanitizeExternalHttpUrl('')).toBeUndefined();
     expect(sanitizeExternalHttpUrl(null)).toBeUndefined();
+  });
+
+  it('stripMarkdownToPlainText removes Markdown syntax and caps length at word boundaries (a1ebf2d0)', () => {
+    const raw = '**Breaking**: Added `projects.locations.get` in [BigQuery Docs](https://cloud.google.com/bigquery).';
+    expect(stripMarkdownToPlainText(raw)).toBe(
+      'Breaking: Added projects.locations.get in BigQuery Docs.'
+    );
+    const capped = stripMarkdownToPlainText(raw, 38);
+    expect(capped.length).toBeLessThanOrEqual(38);
+    expect(capped.endsWith('…')).toBe(true);
+    expect(capped).not.toContain('`');
+    expect(capped).not.toContain('**');
   });
 });
