@@ -254,4 +254,118 @@ describe('Correlate Releases', () => {
     ];
     expect(correlate_releases.matchChangeAgainstReleases(crudMeta, crudNote)).not.toBeNull();
   });
+
+  it('matches earliest release chronologically even when input is newest-first (9bd4c64e)', () => {
+    const changeMeta = {
+      first_detected: '2026-08-01',
+      extracted_methods: ['projects.locations.reasoningEngines.sessions.compact'],
+    };
+    const newestFirst = [
+      {
+        title: 'Later unrelated compact mention',
+        url: 'https://cloud.google.com/release-notes/late',
+        date: '2026-09-20',
+        content: 'The sessions.compact API gained a new option.',
+      },
+      {
+        title: 'Initial GA release',
+        url: 'https://cloud.google.com/release-notes/early',
+        date: '2026-08-05',
+        content: 'The sessions.compact method is now generally available.',
+      },
+    ];
+
+    const match = correlate_releases.matchChangeAgainstReleases(changeMeta, newestFirst);
+    expect(match).not.toBeNull();
+    expect(match.date).toBe('2026-08-05');
+    expect(match.url).toBe('https://cloud.google.com/release-notes/early');
+  });
+
+  it('ignores HTML href attributes and isolates multi-section release notes (9bd4c64e / 03af9839)', () => {
+    const tablesMeta = {
+      first_detected: '2026-08-01',
+      extracted_methods: ['projects.datasets.tables.insert'],
+    };
+    const htmlLinkOnly = [
+      {
+        title: 'BigQuery Weekly Digest',
+        url: 'https://cloud.google.com/release-notes/1',
+        date: '2026-08-10',
+        content:
+          '<p>See <a href="https://cloud.google.com/bigquery/docs/reference/rest/v2/tables/insert">Docs</a> for general guidance.</p>',
+      },
+    ];
+    expect(correlate_releases.matchChangeAgainstReleases(tablesMeta, htmlLinkOnly)).toBeNull();
+
+    const sessionMeta = {
+      first_detected: '2026-08-01',
+      extracted_methods: ['projects.locations.reasoningEngines.sessions.compact'],
+    };
+    const crossSectionFalsePositive = [
+      {
+        title: 'Vertex AI Release Notes',
+        url: 'https://cloud.google.com/release-notes/2',
+        date: '2026-08-12',
+        content:
+          '<ul><li>Section 1 mentions reasoningEngines sessions in preview.</li><li>Section 2 introduces compact storage format for datasets.</li></ul>',
+      },
+    ];
+    expect(correlate_releases.matchChangeAgainstReleases(sessionMeta, crossSectionFalsePositive)).toBeNull();
+
+    const sameSectionMatch = [
+      {
+        title: 'Vertex AI Release Notes',
+        url: 'https://cloud.google.com/release-notes/3',
+        date: '2026-08-13',
+        content:
+          '<ul><li>Unrelated item.</li><li>Vertex AI sessions now support the compact operation.</li></ul>',
+      },
+    ];
+    expect(correlate_releases.matchChangeAgainstReleases(sessionMeta, sameSectionMatch)?.date).toBe('2026-08-13');
+  });
+
+  it('preserves plain-text sections in release archive for subsequent matching (03af9839)', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-archive-'));
+    const archivePath = path.join(tmpDir, 'release_notes_archive.json');
+    try {
+      const feedUrl = 'https://cloud.google.com/feeds/vertex-ai-release-notes.xml';
+      correlate_releases.saveReleaseArchive(archivePath, {
+        [feedUrl]: [
+          {
+            date: new Date().toISOString().slice(0, 10),
+            title: 'Vertex AI Release Notes',
+            url: 'https://cloud.google.com/vertex-ai/docs/release-notes#today',
+            content:
+              '<ul><li>Added <code>sessions.compact</code> for reasoningEngines.</li></ul>',
+          },
+        ],
+      });
+
+      const loaded = correlate_releases.loadReleaseArchive(archivePath);
+      expect(loaded[feedUrl]).toHaveLength(1);
+      expect(loaded[feedUrl][0].sections).toEqual([
+        'Added sessions.compact for reasoningEngines.',
+      ]);
+
+      const match = correlate_releases.matchChangeAgainstReleases(
+        {
+          first_detected: '2026-01-01',
+          extracted_methods: ['projects.locations.reasoningEngines.sessions.compact'],
+        },
+        loaded[feedUrl]
+      );
+      expect(match).not.toBeNull();
+      expect(match.url).toBe('https://cloud.google.com/vertex-ai/docs/release-notes#today');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('excludes consumer blog feeds for Workspace and Android services (03af9839)', () => {
+    expect(getReleaseFeedUrls('drive')).toEqual([]);
+    expect(getReleaseFeedUrls('gmail')).toEqual([]);
+    expect(getReleaseFeedUrls('script')).toEqual([]);
+    expect(getReleaseFeedUrls('admin')).toEqual([]);
+    expect(getReleaseFeedUrls('androidpublisher')).toEqual([]);
+  });
 });

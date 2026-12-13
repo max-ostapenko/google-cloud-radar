@@ -138,9 +138,59 @@ export function calculateLeadTime(canaryDateStr: string, gaDateStr: string): num
   }
 }
 
+const HTML_ENTITY_MAP: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  '#39': "'",
+  apos: "'",
+  nbsp: ' ',
+};
+
+function decodeHtmlEntities(text: string): string {
+  return text.replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/gi, (match, key: string) => {
+    return HTML_ENTITY_MAP[key.toLowerCase()] ?? match;
+  });
+}
+
+function stripHtmlTags(raw: string): string {
+  return decodeHtmlEntities(raw.replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function extractReleaseSections(
+  content: string,
+  title = '',
+  bullets: string[] = []
+): string[] {
+  const rawContent = String(content || '');
+  const cleanTitle = stripHtmlTags(String(title || ''));
+
+  let bodySections: string[] = [];
+  if (rawContent.trim()) {
+    bodySections = rawContent
+      .split(/<\/(?:p|li|section|div|h[1-6]|tr|article)>|<br\s*\/?>|\n{2,}/i)
+      .map((chunk) => stripHtmlTags(chunk))
+      .filter((s) => s.length > 0);
+  } else if (Array.isArray(bullets) && bullets.length > 0) {
+    bodySections = bullets.map((b) => stripHtmlTags(String(b))).filter((s) => s.length > 0);
+  }
+
+  if (bodySections.length === 0) {
+    return cleanTitle ? [cleanTitle] : [];
+  }
+  if (bodySections.length === 1) {
+    const combined = [cleanTitle, bodySections[0]].filter(Boolean).join(' ');
+    return combined ? [combined] : [];
+  }
+  return cleanTitle ? [cleanTitle, ...bodySections] : bodySections;
+}
+
 export function extractBullets(content: string, title = ''): string[] {
   if (!content) return [];
-  const text = content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const text = stripHtmlTags(content);
   const sentences = text
     .split(/(?<=[.!?])\s+/)
     .map((s) => s.trim())
@@ -219,45 +269,82 @@ export function matchChangeAgainstReleases(changeMeta: Record<string, any>, rele
   ).slice(0, 10);
   const minDate = firstDetected ? subtractUtcDays(firstDetected, RELEASE_PRIOR_GRACE_DAYS) : '';
 
-  const extractedMethods: string[] = (changeMeta.extracted_methods || []).map((m: string) => m.toLowerCase());
+  const extractedMethods: string[] = (changeMeta.extracted_methods || [])
+    .map((m: string) => String(m || '').trim())
+    .filter((m: string) => m.includes('.'));
 
-  for (const release of releaseEntries) {
+  if (extractedMethods.length === 0) {
+    return null;
+  }
+
+  // Sort chronologically oldest-first so we always match the earliest qualifying release (9bd4c64e)
+  const chronologicalReleases = [...releaseEntries].sort((a, b) =>
+    String(a?.date || '').localeCompare(String(b?.date || ''))
+  );
+
+  for (const release of chronologicalReleases) {
     const relDate = release.date;
     if (!relDate || (minDate && relDate < minDate)) {
       continue; // Skip releases older than the prior grace window
     }
 
-    const relText = `${release.title} ${release.content}`.toLowerCase();
+    const rawSections: string[] =
+      Array.isArray(release.sections) && release.sections.length > 0 && !release.content
+        ? extractReleaseSections(
+            release.sections.join('\n\n'),
+            release.title || '',
+            release.bullets || []
+          )
+        : extractReleaseSections(
+            release.content || '',
+            release.title || '',
+            release.bullets || []
+          );
 
-    // Direct RPC / Method match with word boundaries & resource qualification
-    for (const fullMethod of extractedMethods) {
-      if (!fullMethod) continue;
+    const sections = rawSections.map((s) => s.toLowerCase()).filter(Boolean);
+    if (sections.length === 0) continue;
 
-      if (hasWordBoundaryMatch(relText, fullMethod)) {
-        return release;
-      }
+    for (const section of sections) {
+      for (const rawMethod of extractedMethods) {
+        const fullMethod = rawMethod.toLowerCase();
+        const rawSegments = rawMethod.split('.').filter(Boolean);
+        const segments = rawSegments.map((s) => s.toLowerCase());
+        if (segments.length < 2) continue;
 
-      const segments = fullMethod.split('.').filter(Boolean);
-      const leaf = segments[segments.length - 1] || fullMethod;
-
-      if (segments.length >= 2) {
-        const resource = segments[segments.length - 2];
-        const resourcePair = `${resource}.${leaf}`;
-        if (hasWordBoundaryMatch(relText, resourcePair)) {
+        if (hasWordBoundaryMatch(section, fullMethod)) {
           return release;
         }
+
+        const leafRaw = rawSegments[rawSegments.length - 1] || rawMethod;
+        const leaf = segments[segments.length - 1] || fullMethod;
+        const resource = segments[segments.length - 2];
+        const resourcePair = `${resource}.${leaf}`;
+
+        if (hasWordBoundaryMatch(section, resourcePair)) {
+          return release;
+        }
+
+        if (resource.length >= 5 && !GENERIC_RESOURCE_SEGMENTS.has(resource)) {
+          const resourceSingular =
+            resource.endsWith('s') && resource.length >= 6 ? resource.slice(0, -1) : resource;
+          const hasResource =
+            hasWordBoundaryMatch(section, resource) ||
+            (resourceSingular !== resource && hasWordBoundaryMatch(section, resourceSingular));
+          if (hasResource && hasWordBoundaryMatch(section, leaf)) {
+            return release;
+          }
+        }
+
+        // Only allow standalone leaf match for distinctive camelCase technical identifiers
+        const isCamelCaseLeaf = /[a-z][A-Z]/.test(leafRaw);
         if (
-          resource.length >= 5 &&
-          !GENERIC_RESOURCE_SEGMENTS.has(resource) &&
-          hasWordBoundaryMatch(relText, resource) &&
-          hasWordBoundaryMatch(relText, leaf)
+          isCamelCaseLeaf &&
+          leaf.length >= 7 &&
+          !GENERIC_METHOD_VERBS.has(leaf) &&
+          hasWordBoundaryMatch(section, leaf)
         ) {
           return release;
         }
-      }
-
-      if (leaf.length >= 6 && !GENERIC_METHOD_VERBS.has(leaf) && hasWordBoundaryMatch(relText, leaf)) {
-        return release;
       }
     }
   }
@@ -291,11 +378,17 @@ export function saveReleaseArchive(archivePath: string, archiveData: Record<stri
       for (const e of entries) {
         const d = e.date || '';
         if (d && d < cutoffDate) continue;
+        const bullets = e.bullets || extractBullets(e.content || '', e.title || '');
+        const sections =
+          Array.isArray(e.sections) && e.sections.length > 0 && !e.content
+            ? e.sections.slice(0, 40)
+            : extractReleaseSections(e.content || '', '', bullets).slice(0, 40);
         feedEntries.push({
           title: e.title || '',
           url: e.url || '',
           date: d,
-          bullets: e.bullets || extractBullets(e.content || '', e.title || ''),
+          bullets,
+          sections,
         });
       }
       if (feedEntries.length > 0) {
