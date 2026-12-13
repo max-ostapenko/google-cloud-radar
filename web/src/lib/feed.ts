@@ -774,7 +774,7 @@ for (const meta of Object.values(watchedServices)) {
 }
 
 export async function getServicesList(): Promise<ServiceInfo[]> {
-  const entries = await getAllFeedEntries();
+  const entries = deduplicateFeedSiblingVersions(await getAllFeedEntries());
   const map = new Map<string, { service: string; count: number; breakingCount: number; ecosystem: Ecosystem; category: ServiceCategory; docUrl?: string }>();
 
   for (const [svcId, item] of Object.entries(watchedServices)) {

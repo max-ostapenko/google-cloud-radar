@@ -1,7 +1,7 @@
 ---
-import { getAllFeedEntries, groupEntriesByMonth } from '../lib/feed';
+import { deduplicateFeedSiblingVersions, getAllFeedEntries, groupEntriesByMonth } from '../lib/feed';
 
-const entries = await getAllFeedEntries();
+const entries = deduplicateFeedSiblingVersions(await getAllFeedEntries());
 const monthGroups = groupEntriesByMonth(entries);
 ---
 
