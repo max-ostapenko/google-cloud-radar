@@ -292,12 +292,13 @@ async function executeReactionSync(
 
   try {
     const dbInstance = await getFirebaseDb();
-    const { doc, setDoc, serverTimestamp, increment } = await import('firebase/firestore');
+    const { doc, writeBatch, serverTimestamp, increment } = await import('firebase/firestore');
     const reactionDocRef = doc(dbInstance, 'changes', changeId, 'reactions', user.uid);
     const changeDocRef = doc(dbInstance, 'changes', changeId);
     const delta = targetValue ? 1 : -1;
 
-    await setDoc(
+    const batch = writeBatch(dbInstance);
+    batch.set(
       reactionDocRef,
       {
         user_id: user.uid,
@@ -306,8 +307,7 @@ async function executeReactionSync(
       },
       { merge: true }
     );
-
-    await setDoc(
+    batch.set(
       changeDocRef,
       {
         reaction_counts: {
@@ -316,6 +316,7 @@ async function executeReactionSync(
       },
       { merge: true }
     );
+    await batch.commit();
 
     return targetValue;
   } catch (err) {

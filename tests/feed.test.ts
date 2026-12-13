@@ -6,6 +6,8 @@ import {
   getPublishedTimestamp,
   isSafeMarkdownUrl,
   renderSafeMarkdown,
+  safeJsonLd,
+  sanitizeExternalHttpUrl,
   type FeedEntry,
   type FeedEntryMeta,
 } from '../web/src/lib/feed';
@@ -170,5 +172,35 @@ describe('Feed ISO Timestamps and Published Timestamp Helper', () => {
     expect(html).not.toContain('data:text/html');
     expect(html).toContain('click me');
     expect(html).toContain('<a href="https://cloud.google.com/bigquery/docs">safe</a>');
+  });
+
+  it('safeJsonLd escapes HTML/script breakout characters while remaining valid JSON', () => {
+    const payload = {
+      name: 'Test </script><script>alert(1)</script> & <tag>',
+      line: 'a\u2028b\u2029c',
+    };
+    const serialized = safeJsonLd(payload);
+    expect(serialized).not.toContain('<');
+    expect(serialized).not.toContain('>');
+    expect(serialized).not.toContain('&');
+    expect(serialized).not.toContain('\u2028');
+    expect(serialized).not.toContain('\u2029');
+    expect(serialized).toContain('\\u003c/script\\u003e');
+    expect(JSON.parse(serialized)).toEqual(payload);
+  });
+
+  it('sanitizeExternalHttpUrl accepts http/https and rejects unsafe schemes or malformed URLs', () => {
+    expect(sanitizeExternalHttpUrl('https://cloud.google.com/bigquery/docs')).toBe(
+      'https://cloud.google.com/bigquery/docs'
+    );
+    expect(sanitizeExternalHttpUrl('  http://example.com/path?a=1  ')).toBe(
+      'http://example.com/path?a=1'
+    );
+    expect(sanitizeExternalHttpUrl('javascript:alert(1)')).toBeUndefined();
+    expect(sanitizeExternalHttpUrl('data:text/html,<script>alert(1)</script>')).toBeUndefined();
+    expect(sanitizeExternalHttpUrl('ftp://example.com/file')).toBeUndefined();
+    expect(sanitizeExternalHttpUrl('//evil.com/path')).toBeUndefined();
+    expect(sanitizeExternalHttpUrl('')).toBeUndefined();
+    expect(sanitizeExternalHttpUrl(null)).toBeUndefined();
   });
 });
