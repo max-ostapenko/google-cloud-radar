@@ -316,20 +316,16 @@
       "release_feed_url": "https://docs.cloud.google.com/feeds/cloud-billing-release-notes.xml"
     },
     "script": {
-      "name": "Apps Script",
-      "release_feed_url": "https://workspaceupdates.googleblog.com/feeds/posts/default"
+      "name": "Apps Script"
     },
     "admin": {
-      "name": "Admin SDK",
-      "release_feed_url": "https://workspaceupdates.googleblog.com/feeds/posts/default"
+      "name": "Admin SDK"
     },
     "gmail": {
-      "name": "Gmail API",
-      "release_feed_url": "https://workspaceupdates.googleblog.com/feeds/posts/default"
+      "name": "Gmail API"
     },
     "drive": {
-      "name": "Google Drive API",
-      "release_feed_url": "https://workspaceupdates.googleblog.com/feeds/posts/default"
+      "name": "Google Drive API"
     },
     "tagmanager": {
       "name": "Tag Manager"
@@ -368,8 +364,7 @@
       "name": "Web Risk"
     },
     "androidpublisher": {
-      "name": "Android Publisher",
-      "release_feed_url": "https://android-developers.googleblog.com/feeds/posts/default"
+      "name": "Android Publisher"
     },
     "discovery": {
       "name": "Discovery Service"
