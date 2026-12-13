@@ -23,8 +23,7 @@
     "@google-cloud/firestore": "^9.4.1",
     "@google/genai": "^3.6.1",
     "dotenv": "^18.0.10",
-    "fast-xml-parser": "^5.12.1",
-    "resend": "^6.39.0"
+    "fast-xml-parser": "^5.12.1"
   },
   "devDependencies": {
     "@types/jsdom": "^30.0.0",

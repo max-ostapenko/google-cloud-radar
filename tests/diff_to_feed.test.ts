@@ -309,5 +309,45 @@ describe('runDiffToFeed failure handling', () => {
     });
     expect(payload.breaking_reasons).toEqual(['Removed method m0']);
   });
+
+  it('preserves original camelCase casing for extracted_methods and target_paths in runDiffToFeed (5ae57c8c)', async () => {
+    const fakeDiff = {
+      api: 'aiplatform.v1beta1',
+      added: [{ path: 'schemas.ReasoningEngine.properties.displayName.type', value: 'string' }],
+      removed: [],
+      modified: [],
+      extracted_methods: ['projects.locations.reasoningEngines.sessions.compact'],
+      target_paths: ['schemas.ReasoningEngine.properties.displayName.type'],
+    };
+
+    let capturedInsights: any[] = [];
+    await runDiffToFeed({
+      date: '2026-12-16',
+      extractDiffsFn: () => [fakeDiff],
+      getRecentFeedEntriesFn: () => [null, []],
+      analyzeFn: async () => ({
+        api: 'aiplatform.v1beta1',
+        title: 'Vertex AI ReasoningEngine update',
+        summary: 'Added displayName and compact.',
+        details: 'Details.',
+        impact: 'medium',
+        breaking: false,
+        tags: ['Vertex AI'],
+        interesting_score: 6,
+      }),
+      writeInsightsFn: (insights) => {
+        capturedInsights = insights;
+        return ['2026-12-16-aiplatform-v1beta1'];
+      },
+    });
+
+    expect(capturedInsights).toHaveLength(1);
+    expect(capturedInsights[0].extracted_methods).toEqual([
+      'projects.locations.reasoningEngines.sessions.compact',
+    ]);
+    expect(capturedInsights[0].target_paths).toEqual([
+      'schemas.ReasoningEngine.properties.displayName.type',
+    ]);
+  });
 });
 

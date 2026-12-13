@@ -207,8 +207,16 @@ export async function runDiffToFeed(options: {
         insight.diff_signature = diffSig;
       }
       const [methods, paths] = extractMethodAndPathMetadata(diff);
-      insight.extracted_methods = Array.from(methods).sort();
-      insight.target_paths = Array.from(paths).sort();
+      insight.extracted_methods = Array.isArray(diff.extracted_methods)
+        ? Array.from(
+            new Set(diff.extracted_methods.map((m: any) => String(m).trim()).filter(Boolean))
+          ).sort()
+        : Array.from(methods).sort();
+      insight.target_paths = Array.isArray(diff.target_paths)
+        ? Array.from(
+            new Set(diff.target_paths.map((p: any) => String(p).trim()).filter(Boolean))
+          ).sort()
+        : Array.from(paths).sort();
       insights.push(insight);
     } else {
       console.error(`  LLM analysis failed for ${api}; aborting commit to avoid losing diff.`);
