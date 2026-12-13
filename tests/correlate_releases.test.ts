@@ -407,4 +407,42 @@ describe('Correlate Releases', () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it('matches schema-only canary changes against release notes using high-specificity schema identifiers (05d27d81)', () => {
+    const releaseEntries = [
+      {
+        date: '2026-12-06',
+        title: 'Vertex AI GenerateContentRequest updates',
+        url: 'https://cloud.google.com/vertex-ai/docs/release-notes#Dec_06',
+        content: '<p>Added cachedContent support to GenerateContentRequest in GA.</p>',
+      },
+    ];
+
+    const matched = correlate_releases.matchChangeAgainstReleases(
+      {
+        date: '2026-12-01',
+        extracted_methods: [],
+        target_paths: ['schemas.GoogleCloudAiplatformV1GenerateContentRequest.properties.cachedContent'],
+      },
+      releaseEntries
+    );
+    expect(matched?.date).toBe('2026-12-06');
+
+    const genericOnly = correlate_releases.matchChangeAgainstReleases(
+      {
+        date: '2026-12-01',
+        extracted_methods: [],
+        target_paths: ['schemas.Operation.properties.done', 'schemas.Status.properties.code'],
+      },
+      [
+        {
+          date: '2026-12-06',
+          title: 'Operation Status note',
+          url: 'https://cloud.google.com/vertex-ai/docs/release-notes#Dec_06',
+          content: '<p>Operation Status updated.</p>',
+        },
+      ]
+    );
+    expect(genericOnly).toBeNull();
+  });
 });

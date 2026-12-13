@@ -823,17 +823,133 @@ export function extractMethodIdentifiersFromPaths(paths: Set<string> | string[])
   const methods = new Set<string>();
   for (const p of paths) {
     const parts = p.split('.');
-    if (parts.includes('methods')) {
-      const idx = parts.indexOf('methods');
-      if (parts.length > idx + 1) {
-        const methodName = parts[idx + 1];
-        const resParts = parts.slice(0, idx).filter((part) => part !== 'resources' && part !== 'methods');
-        const methodId = resParts.length > 0 ? `${resParts.join('.')}.${methodName}` : methodName;
-        methods.add(methodId.toLowerCase());
-      }
+    if (parts.length < 2) continue;
+
+    let i = 0;
+    const resParts: string[] = [];
+    while (i + 1 < parts.length && parts[i] === 'resources') {
+      const resName = parts[i + 1].replace(/\[\d+\]$/, '');
+      if (!resName) break;
+      resParts.push(resName);
+      i += 2;
+    }
+
+    if (i + 1 < parts.length && parts[i] === 'methods') {
+      const methodName = parts[i + 1].replace(/\[\d+\]$/, '');
+      if (!methodName) continue;
+      const methodId = resParts.length > 0 ? `${resParts.join('.')}.${methodName}` : methodName;
+      methods.add(methodId);
     }
   }
   return Array.from(methods).sort();
+}
+
+export function extractChangedSchemaNames(paths: Set<string> | string[]): Set<string> {
+  const schemas = new Set<string>();
+  for (const p of paths) {
+    const parts = p.split('.');
+    if (parts[0] === 'schemas' && parts.length >= 2 && parts[1]) {
+      schemas.add(parts[1].replace(/\[\d+\]$/, ''));
+    }
+  }
+  return schemas;
+}
+
+function collectSchemaRefs(node: unknown, out: Set<string>, seen: WeakSet<object>): void {
+  if (!node || typeof node !== 'object') return;
+  if (seen.has(node)) return;
+  seen.add(node);
+
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      collectSchemaRefs(item, out, seen);
+    }
+    return;
+  }
+
+  const record = node as Record<string, unknown>;
+  if (typeof record.$ref === 'string' && record.$ref.trim()) {
+    out.add(record.$ref.trim());
+  }
+  for (const value of Object.values(record)) {
+    if (value && typeof value === 'object') {
+      collectSchemaRefs(value, out, seen);
+    }
+  }
+}
+
+export function extractMethodsReferencingSchemas(
+  doc: any,
+  changedSchemaNames: Set<string>
+): string[] {
+  if (!doc || typeof doc !== 'object' || changedSchemaNames.size === 0) {
+    return [];
+  }
+
+  const referencedBy = new Map<string, Set<string>>();
+  const schemasObj = doc.schemas;
+  if (schemasObj && typeof schemasObj === 'object') {
+    for (const [schemaName, schemaDef] of Object.entries(schemasObj)) {
+      const refs = new Set<string>();
+      collectSchemaRefs(schemaDef, refs, new WeakSet<object>());
+      for (const target of refs) {
+        let parents = referencedBy.get(target);
+        if (!parents) {
+          parents = new Set<string>();
+          referencedBy.set(target, parents);
+        }
+        parents.add(schemaName);
+      }
+    }
+  }
+
+  // BFS from changed schemas across reverse $ref edges to find all transitively impacted schemas
+  const impactedSchemas = new Set<string>(changedSchemaNames);
+  const queue = Array.from(changedSchemaNames);
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    const parents = referencedBy.get(current);
+    if (!parents) continue;
+    for (const parent of parents) {
+      if (!impactedSchemas.has(parent)) {
+        impactedSchemas.add(parent);
+        queue.push(parent);
+      }
+    }
+  }
+
+  const matchedMethods = new Set<string>();
+  function walkContainer(container: any, resourcePath: string[]): void {
+    if (!container || typeof container !== 'object') return;
+
+    if (container.methods && typeof container.methods === 'object') {
+      for (const [methodName, methodDef] of Object.entries<any>(container.methods)) {
+        if (!methodDef || typeof methodDef !== 'object') continue;
+        const refs = new Set<string>();
+        const seen = new WeakSet<object>();
+        collectSchemaRefs(methodDef.request, refs, seen);
+        collectSchemaRefs(methodDef.response, refs, seen);
+        collectSchemaRefs(methodDef.parameters, refs, seen);
+        for (const target of refs) {
+          if (impactedSchemas.has(target)) {
+            const methodId =
+              resourcePath.length > 0 ? `${resourcePath.join('.')}.${methodName}` : methodName;
+            matchedMethods.add(methodId);
+            break;
+          }
+        }
+      }
+    }
+
+    if (container.resources && typeof container.resources === 'object') {
+      for (const [resName, resDef] of Object.entries(container.resources)) {
+        walkContainer(resDef, [...resourcePath, resName]);
+      }
+    }
+  }
+
+  walkContainer(doc, []);
+  return Array.from(matchedMethods).sort();
 }
 
 export function buildStructuredDiff(
@@ -932,7 +1048,13 @@ export function buildStructuredDiff(
 
   const apiName = filename.replace('.json', '');
   const allChangedPaths = new Set([...added, ...removed, ...modified]);
-  const extractedMethods = extractMethodIdentifiersFromPaths(allChangedPaths);
+  const directMethods = extractMethodIdentifiersFromPaths(allChangedPaths);
+  const changedSchemas = extractChangedSchemaNames(allChangedPaths);
+  const refMethodsNew = extractMethodsReferencingSchemas(newObj, changedSchemas);
+  const refMethodsOld = extractMethodsReferencingSchemas(oldObj, changedSchemas);
+  const extractedMethods = Array.from(
+    new Set([...directMethods, ...refMethodsNew, ...refMethodsOld])
+  ).sort();
   const targetPaths = Array.from(allChangedPaths).sort();
 
   const signatureTokens: string[] = [];

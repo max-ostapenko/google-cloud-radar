@@ -1491,5 +1491,114 @@ describe('Diff Preprocessor', () => {
     );
     expect(modDiffA?.diff_signature).not.toBe(modDiffB?.diff_signature);
   });
+
+  it('extractMethodIdentifiersFromPaths scopes strictly to resources/methods and preserves camelCase (836ebf8a)', () => {
+    const methods = diff_preprocessor.extractMethodIdentifiersFromPaths([
+      'schemas.AuthPolicy.properties.methods.type',
+      'resources.projects.resources.locations.resources.endpoints.methods.generateContent.description',
+      'resources.methods.methods.get.httpMethod',
+      'methods.discoveryCall.path',
+    ]);
+
+    expect(methods).toEqual([
+      'discoveryCall',
+      'methods.get',
+      'projects.locations.endpoints.generateContent',
+    ]);
+  });
+
+  it('attributes direct, transitive, and removed $ref schema edits to referencing RPC methods without cycling (836ebf8a)', () => {
+    const leafA: any = {
+      type: 'object',
+      properties: {
+        nested: { $ref: 'LeafSchema' },
+        value: { type: 'string' },
+      },
+    };
+    const cyclicDoc = {
+      schemas: {
+        LeafSchema: leafA,
+        WrapperSchema: {
+          type: 'object',
+          properties: {
+            leaf: { $ref: 'LeafSchema' },
+          },
+        },
+        GenerateContentRequest: {
+          type: 'object',
+          properties: {
+            wrapper: { $ref: 'WrapperSchema' },
+          },
+        },
+      },
+      resources: {
+        projects: {
+          resources: {
+            locations: {
+              resources: {
+                endpoints: {
+                  methods: {
+                    generateContent: {
+                      request: { $ref: 'GenerateContentRequest' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const viaHelper = diff_preprocessor.extractMethodsReferencingSchemas(
+      cyclicDoc,
+      new Set(['LeafSchema'])
+    );
+    expect(viaHelper).toEqual(['projects.locations.endpoints.generateContent']);
+
+    const oldDoc = {
+      schemas: {
+        PredictPayload: {
+          type: 'object',
+          properties: {
+            legacyField: { type: 'string' },
+          },
+        },
+      },
+      resources: {
+        projects: {
+          resources: {
+            endpoints: {
+              methods: {
+                predict: {
+                  request: { $ref: 'PredictPayload' },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+    const nextDoc = {
+      schemas: {
+        PredictPayload: {
+          type: 'object',
+          properties: {
+            legacyField: { type: 'string' },
+            cachedToken: { type: 'string' },
+          },
+        },
+      },
+      resources: oldDoc.resources,
+    };
+
+    const diff = diff_preprocessor.buildStructuredDiff(
+      'aiplatform.v1.json',
+      JSON.stringify(oldDoc),
+      JSON.stringify(nextDoc)
+    );
+    expect(diff).not.toBeNull();
+    expect(diff!.extracted_methods).toEqual(['projects.endpoints.predict']);
+  });
 });
 
