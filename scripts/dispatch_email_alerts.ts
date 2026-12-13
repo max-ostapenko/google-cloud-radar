@@ -220,6 +220,85 @@ export function formatAlertSubject(changes: Array<Record<string, any>>): string 
   return `⚠️ [Breaking Alert] ${changes.length} breaking changes detected (${servicesStr})`;
 }
 
+function getApiVersionPart(api: string): string {
+  const parts = String(api || '').trim().split('.');
+  return parts.length > 1 ? parts.slice(1).join('.') : '';
+}
+
+function isStableApiVersion(version: string): boolean {
+  if (!version) return false;
+  return !/(alpha|beta)/i.test(version);
+}
+
+/**
+ * Collapses same-day sibling versions of the same API (e.g. aiplatform.v1 + aiplatform.v1beta1)
+ * into a single representative entry, preferring breaking > stable > higher interesting_score,
+ * unioning extracted_methods and attaching affected_versions when multiple siblings exist.
+ */
+export function deduplicateSameDaySiblingChanges<T extends Record<string, any>>(
+  changes: T[]
+): Array<T & { affected_versions?: string[] }> {
+  const groups = new Map<string, T[]>();
+  const orderedKeys: string[] = [];
+
+  changes.forEach((change, index) => {
+    const date = String(change.date || '').slice(0, 10).trim();
+    const rawApi = String(change.api || '').trim();
+    const baseApi = rawApi.split('.')[0].toLowerCase().trim();
+    const key = date && baseApi ? `${date}|${baseApi}` : `__single_${String(change.slug || change.id || index)}`;
+    const existing = groups.get(key);
+    if (existing) {
+      existing.push(change);
+    } else {
+      groups.set(key, [change]);
+      orderedKeys.push(key);
+    }
+  });
+
+  const result: T[] = [];
+  for (const key of orderedKeys) {
+    const group = groups.get(key)!;
+    if (group.length === 1) {
+      result.push(group[0]);
+      continue;
+    }
+
+    const sorted = [...group].sort((a, b) => {
+      const breakingDiff = Number(Boolean(b.breaking)) - Number(Boolean(a.breaking));
+      if (breakingDiff !== 0) return breakingDiff;
+
+      const aStable = isStableApiVersion(getApiVersionPart(a.api || ''));
+      const bStable = isStableApiVersion(getApiVersionPart(b.api || ''));
+      if (aStable !== bStable) return Number(bStable) - Number(aStable);
+
+      const scoreDiff = Number(b.interesting_score || 0) - Number(a.interesting_score || 0);
+      if (scoreDiff !== 0) return scoreDiff;
+
+      const aMethods = Array.isArray(a.extracted_methods) ? a.extracted_methods.length : 0;
+      const bMethods = Array.isArray(b.extracted_methods) ? b.extracted_methods.length : 0;
+      return bMethods - aMethods;
+    });
+
+    const primary = sorted[0];
+    const unionMethods = Array.from(
+      new Set(
+        group.flatMap((c) => (Array.isArray(c.extracted_methods) ? c.extracted_methods : []))
+      )
+    );
+    const affectedVersions = Array.from(
+      new Set(group.map((c) => getApiVersionPart(c.api || '')).filter(Boolean))
+    );
+
+    result.push({
+      ...primary,
+      extracted_methods: unionMethods,
+      ...(affectedVersions.length > 1 ? { affected_versions: affectedVersions } : {}),
+    });
+  }
+
+  return result;
+}
+
 export function buildCanonicalChangeUrl(change: {
   slug?: string;
   id?: string;
@@ -662,10 +741,11 @@ export async function runDispatchEmailAlerts(options?: {
 
   // 2. Test mode dispatch
   if (testEmail) {
-    const subject = formatAlertSubject(targetChanges);
-    const htmlBody = renderBreakingChangesEmailHtml(targetChanges);
+    const displayTargetChanges = deduplicateSameDaySiblingChanges(targetChanges);
+    const subject = formatAlertSubject(displayTargetChanges);
+    const htmlBody = renderBreakingChangesEmailHtml(displayTargetChanges);
 
-    console.log(`Dispatching TEST EMAIL to ${testEmail} for ${targetChanges.length} change(s)`);
+    console.log(`Dispatching TEST EMAIL to ${testEmail} for ${displayTargetChanges.length} change(s)`);
     if (dryRun) {
       console.log(`\n--- SUBJECT: ${subject} ---`);
       console.log(`--- TO: ${testEmail} ---`);
@@ -676,7 +756,7 @@ export async function runDispatchEmailAlerts(options?: {
     }
 
     const isDev = isDevEnvironment();
-    const textBody = renderBreakingChangesEmailText(targetChanges);
+    const textBody = renderBreakingChangesEmailText(displayTargetChanges);
     const success = await sendResendEmail({
       apiKey: apiKey!,
       fromEmail,
@@ -760,12 +840,13 @@ export async function runDispatchEmailAlerts(options?: {
       continue;
     }
 
-    const subject = formatAlertSubject(eligibleChanges);
-    const htmlBody = renderBreakingChangesEmailHtml(eligibleChanges);
+    const displayChanges = deduplicateSameDaySiblingChanges(eligibleChanges);
+    const subject = formatAlertSubject(displayChanges);
+    const htmlBody = renderBreakingChangesEmailHtml(displayChanges);
 
     if (dryRun) {
       console.log(
-        `[DRY-RUN] Would send combined alert (${eligibleChanges.length} changes: ${eligibleChanges.map((c) => c.slug || c.id).join(', ')}) to ${email}`
+        `[DRY-RUN] Would send combined alert (${displayChanges.length} changes: ${displayChanges.map((c) => c.slug || c.id).join(', ')}) to ${email}`
       );
       continue;
     }
@@ -775,7 +856,7 @@ export async function runDispatchEmailAlerts(options?: {
     }
     hasAttemptedSend = true;
 
-    const textBody = renderBreakingChangesEmailText(eligibleChanges);
+    const textBody = renderBreakingChangesEmailText(displayChanges);
     const sent = await sendResendEmail({
       apiKey: apiKey!,
       fromEmail,

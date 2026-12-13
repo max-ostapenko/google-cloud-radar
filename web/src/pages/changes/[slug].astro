@@ -227,23 +227,25 @@ const shouldIndex = isIndexableChange(entry);
                   </span>
                 )}
 
-                {entry.breaking ? (
-                  <span class="badge badge-breaking" title="Breaking API change">
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="12"
-                      height="12"
-                      fill="currentColor"
-                    >
-                      <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" />
-                    </svg>
-                    Breaking Change
-                  </span>
-                ) : entry.impact === "high" ? (
-                  <span class="badge badge-impact-high">High Impact</span>
-                ) : entry.impact === "medium" ? (
-                  <span class="badge badge-impact-medium">Medium Impact</span>
-                ) : null}
+                <span data-hero-impact-badge>
+                  {entry.breaking ? (
+                    <span class="badge badge-breaking" title="Breaking API change">
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="12"
+                        height="12"
+                        fill="currentColor"
+                      >
+                        <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" />
+                      </svg>
+                      Breaking Change
+                    </span>
+                  ) : entry.impact === "high" ? (
+                    <span class="badge badge-impact-high">High Impact</span>
+                  ) : entry.impact === "medium" ? (
+                    <span class="badge badge-impact-medium">Medium Impact</span>
+                  ) : null}
+                </span>
               </div>
             )
           }
@@ -378,6 +380,10 @@ const shouldIndex = isIndexableChange(entry);
                     data-tab-title={sib.title}
                     data-tab-api={sib.api}
                     data-tab-discovery={sib.discoveryRestUrl || ""}
+                    data-tab-breaking={sib.breaking ? "true" : "false"}
+                    data-tab-impact={sib.impact || "low"}
+                    data-tab-summary={sib.summary || ""}
+                    data-tab-methods={JSON.stringify(sib.extractedMethods || [])}
                     class={`version-tab-btn ${isActive ? "is-active" : ""} ${sib.breaking ? "is-breaking" : ""}`}
                     title={`View ${sib.api}: ${sib.title}`}
                   >
@@ -630,6 +636,7 @@ const shouldIndex = isIndexableChange(entry);
           <button
             type="button"
             class="card-share-trigger-btn"
+            data-detail-share-btn
             data-share-slug={entry.slug}
             data-share-title={entry.title}
             data-share-service={entry.service}
@@ -637,6 +644,7 @@ const shouldIndex = isIndexableChange(entry);
             data-share-summary={entry.summary}
             data-share-methods={JSON.stringify(entry.extractedMethods || [])}
             data-share-breaking={entry.breaking ? "true" : "false"}
+            data-share-version={siblings.length > 1 ? siblings[0].version : ""}
             title="Share"
             aria-label="Share API Update"
           >
@@ -699,12 +707,47 @@ const shouldIndex = isIndexableChange(entry);
   const heroApiCode = document.querySelector<HTMLElement>('[data-hero-api]');
   const heroApiLink = document.querySelector<HTMLAnchorElement>('[data-hero-api-link]');
   const breadcrumbCode = document.querySelector<HTMLElement>('.breadcrumb-item.current code');
+  const heroImpactBadge = document.querySelector<HTMLElement>('[data-hero-impact-badge]');
+  const detailShareBtn = document.querySelector<HTMLElement>('[data-detail-share-btn]');
+
+  function renderHeroImpactBadge(isBreaking: boolean, impact: string) {
+    if (!heroImpactBadge) return;
+    heroImpactBadge.replaceChildren();
+    const badge = document.createElement('span');
+    if (isBreaking) {
+      badge.className = 'badge badge-breaking';
+      badge.title = 'Breaking API change';
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '12');
+      svg.setAttribute('height', '12');
+      svg.setAttribute('fill', 'currentColor');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z');
+      svg.appendChild(path);
+      badge.appendChild(svg);
+      badge.appendChild(document.createTextNode(' Breaking Change'));
+      heroImpactBadge.appendChild(badge);
+    } else if (impact === 'high') {
+      badge.className = 'badge badge-impact-high';
+      badge.textContent = 'High Impact';
+      heroImpactBadge.appendChild(badge);
+    } else if (impact === 'medium') {
+      badge.className = 'badge badge-impact-medium';
+      badge.textContent = 'Medium Impact';
+      heroImpactBadge.appendChild(badge);
+    }
+  }
 
   function activateTab(tab: HTMLAnchorElement, updateUrl = true) {
     const version = tab.getAttribute('data-version-tab');
     const tabTitle = tab.getAttribute('data-tab-title');
     const tabApi = tab.getAttribute('data-tab-api');
     const tabDiscovery = tab.getAttribute('data-tab-discovery');
+    const tabBreaking = tab.getAttribute('data-tab-breaking') === 'true';
+    const tabImpact = tab.getAttribute('data-tab-impact') || 'low';
+    const tabSummary = tab.getAttribute('data-tab-summary') || '';
+    const tabMethods = tab.getAttribute('data-tab-methods') || '[]';
     if (!version) return;
 
     for (const candidate of tabs) {
@@ -734,6 +777,17 @@ const shouldIndex = isIndexableChange(entry);
 
     if (breadcrumbCode && tabApi) {
       breadcrumbCode.textContent = tabApi;
+    }
+
+    renderHeroImpactBadge(tabBreaking, tabImpact);
+
+    if (detailShareBtn) {
+      if (tabTitle) detailShareBtn.setAttribute('data-share-title', tabTitle);
+      if (tabApi) detailShareBtn.setAttribute('data-share-api', tabApi);
+      detailShareBtn.setAttribute('data-share-summary', tabSummary);
+      detailShareBtn.setAttribute('data-share-methods', tabMethods);
+      detailShareBtn.setAttribute('data-share-breaking', tabBreaking ? 'true' : 'false');
+      detailShareBtn.setAttribute('data-share-version', version);
     }
 
     if (updateUrl) {

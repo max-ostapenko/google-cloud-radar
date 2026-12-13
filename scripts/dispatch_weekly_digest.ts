@@ -15,6 +15,7 @@ import {
   buildCanonicalChangeUrl,
   buildEmailIdempotencyHash,
   buildLegacyEmailKey,
+  deduplicateSameDaySiblingChanges,
   EMAIL_SEND_PACING_MS,
   escapeHtml,
   isDevEnvironment,
@@ -557,8 +558,9 @@ export async function runDispatchWeeklyDigest(options?: {
 
   // 2. Test mode dispatch
   if (testEmail) {
-    const htmlBody = renderWeeklyDigestHtml(changes, weekLabel);
-    console.log(`Dispatching TEST WEEKLY DIGEST to ${testEmail} with ${changes.length} changes`);
+    const dedupedTestChanges = deduplicateSameDaySiblingChanges(changes);
+    const htmlBody = renderWeeklyDigestHtml(dedupedTestChanges, weekLabel);
+    console.log(`Dispatching TEST WEEKLY DIGEST to ${testEmail} with ${dedupedTestChanges.length} changes`);
 
     if (dryRun) {
       console.log(`\n--- SUBJECT: ${subject} ---`);
@@ -570,7 +572,7 @@ export async function runDispatchWeeklyDigest(options?: {
     }
 
     const isDev = isDevEnvironment();
-    const textBody = renderWeeklyDigestText(changes, weekLabel);
+    const textBody = renderWeeklyDigestText(dedupedTestChanges, weekLabel);
     const success = await sendResendEmail({
       apiKey: apiKey!,
       fromEmail,
@@ -618,7 +620,7 @@ export async function runDispatchWeeklyDigest(options?: {
   for (const sub of subscribers) {
     const email = sub.email;
     const normalizedEmail = email.trim().toLowerCase();
-    const subChanges = filterChangesForSubscriber(changes, sub);
+    const subChanges = deduplicateSameDaySiblingChanges(filterChangesForSubscriber(changes, sub));
     if (subChanges.length === 0) {
       continue;
     }

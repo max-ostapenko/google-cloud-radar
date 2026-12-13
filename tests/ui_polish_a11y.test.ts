@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { buildPermalink } from '../web/src/lib/share';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
@@ -57,5 +58,19 @@ describe('Cluster 12 search performance, a11y, dark mode & UI polish', () => {
     expect(shareHtml).toContain("linkedInIntent?.addEventListener('click'");
     expect(shareHtml).toContain('flex-shrink: 0;');
     expect(shareHtml).toContain("e.key === 'Tab'");
+    expect(shareHtml).toContain('data-share-version');
+  });
+
+  it('builds version-aware permalinks and syncs hero badge and share payload on tab switch (Cluster 13)', () => {
+    expect(buildPermalink('2026-08-30-aiplatform')).toBe('https://google-cloud-radar.com/changes/2026-08-30-aiplatform');
+    expect(buildPermalink('2026-08-30-aiplatform', 'v1beta1')).toBe(
+      'https://google-cloud-radar.com/changes/2026-08-30-aiplatform#version=v1beta1'
+    );
+
+    const slugHtml = readWebFile('src/pages/changes/[slug].astro');
+    expect(slugHtml).toContain('data-hero-impact-badge');
+    expect(slugHtml).toContain('data-detail-share-btn');
+    expect(slugHtml).toContain('renderHeroImpactBadge');
+    expect(slugHtml).toContain("detailShareBtn.setAttribute('data-share-version', version)");
   });
 });

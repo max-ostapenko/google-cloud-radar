@@ -16,6 +16,7 @@ import {
   buildLegacyEmailKey,
   hasAlertBeenSent,
   loadSentAlertDocs,
+  deduplicateSameDaySiblingChanges,
 } from '../scripts/dispatch_email_alerts.ts';
 
 describe('dispatch_email_alerts', () => {
@@ -439,6 +440,75 @@ describe('dispatch_email_alerts', () => {
       expect(getAllMock).toHaveBeenCalledTimes(1);
       expect(loaded.size).toBe(1);
       expect(loaded.get('doc-1')).toEqual({ email: 'a@example.com' });
+    });
+  });
+
+  describe('deduplicateSameDaySiblingChanges (Cluster 13)', () => {
+    it('collapses same-day sibling versions, prefers breaking then stable, and unions extracted_methods', () => {
+      const result = deduplicateSameDaySiblingChanges([
+        {
+          slug: '2026-08-30-aiplatform-v1beta1',
+          date: '2026-08-30',
+          api: 'aiplatform.v1beta1',
+          service: 'Vertex AI',
+          breaking: true,
+          interesting_score: 70,
+          extracted_methods: ['projects.locations.endpoints.predict', 'shared.method'],
+        },
+        {
+          slug: '2026-08-30-aiplatform-v1',
+          date: '2026-08-30',
+          api: 'aiplatform.v1',
+          service: 'Vertex AI',
+          breaking: false,
+          interesting_score: 90,
+          extracted_methods: ['shared.method', 'projects.locations.models.get'],
+        },
+        {
+          slug: '2026-08-30-storage-v1',
+          date: '2026-08-30',
+          api: 'storage.v1',
+          service: 'Cloud Storage',
+          breaking: false,
+          interesting_score: 50,
+          extracted_methods: ['buckets.list'],
+        },
+      ]);
+
+      expect(result).toHaveLength(2);
+      expect(result[0].slug).toBe('2026-08-30-aiplatform-v1beta1');
+      expect(result[0].affected_versions).toEqual(['v1beta1', 'v1']);
+      expect(result[0].extracted_methods).toEqual([
+        'projects.locations.endpoints.predict',
+        'shared.method',
+        'projects.locations.models.get',
+      ]);
+      expect(result[1].slug).toBe('2026-08-30-storage-v1');
+      expect(result[1].affected_versions).toBeUndefined();
+    });
+
+    it('prefers stable version when breaking status is equal', () => {
+      const result = deduplicateSameDaySiblingChanges([
+        {
+          slug: '2026-08-30-bigquery-v2alpha',
+          date: '2026-08-30',
+          api: 'bigquery.v2alpha',
+          breaking: true,
+          interesting_score: 95,
+          extracted_methods: [],
+        },
+        {
+          slug: '2026-08-30-bigquery-v2',
+          date: '2026-08-30',
+          api: 'bigquery.v2',
+          breaking: true,
+          interesting_score: 60,
+          extracted_methods: [],
+        },
+      ]);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].slug).toBe('2026-08-30-bigquery-v2');
     });
   });
 });
