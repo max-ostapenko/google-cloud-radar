@@ -437,4 +437,35 @@ describe('compareRevisions', () => {
     const docC = seed_prod_firestore.parseJsonChangeFile(filePath);
     expect(docC.content_hash).not.toBe(docA.content_hash);
   });
+
+  it('skips prose fallback when extracted_methods is [] and filters non-RPC tokens when undefined (178e40a0 / 5ae57c8c)', () => {
+    const schemaOnlySlug = feed_writer.writeInsight(
+      makeInsight('bigquery.v2', 5, false, {
+        title: 'Schema Only Update',
+        summary: 'Updated `schemas.Job.id` and `JobConfig.timeout` in `bigquery.v2`.',
+        details: 'Also updated `buckets.insert` mention in prose.',
+        extracted_methods: [],
+      }),
+      '2026-12-16',
+      TMP_DATA_DIR
+    );
+    const schemaOnlySaved = JSON.parse(
+      fs.readFileSync(path.join(TMP_DATA_DIR, `changes/${schemaOnlySlug}.json`), 'utf-8')
+    );
+    expect(schemaOnlySaved.extracted_methods).toEqual([]);
+
+    const legacySlug = feed_writer.writeInsight(
+      makeInsight('storage.v1', 5, false, {
+        title: 'Legacy Fallback Test',
+        summary: 'Updated `schemas.Bucket.id`, `JobConfig.timeout`, and `storage.v1`.',
+        details: 'Added `buckets.insert` method.',
+      }),
+      '2026-12-16',
+      TMP_DATA_DIR
+    );
+    const legacySaved = JSON.parse(
+      fs.readFileSync(path.join(TMP_DATA_DIR, `changes/${legacySlug}.json`), 'utf-8')
+    );
+    expect(legacySaved.extracted_methods).toEqual(['buckets.insert']);
+  });
 });

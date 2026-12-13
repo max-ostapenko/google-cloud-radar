@@ -193,12 +193,24 @@ export function writeInsight(
   let tags = insight.tags || [];
   if (typeof tags === 'string') tags = [tags];
 
-  let extractedMethods = insight.extracted_methods || [];
-  if (extractedMethods.length === 0) {
+  let extractedMethods: string[] = [];
+  if (Array.isArray(insight.extracted_methods)) {
+    extractedMethods = insight.extracted_methods
+      .map((m: any) => String(m).trim())
+      .filter(Boolean);
+  } else {
     const combined = `${summary} ${details}`;
     // Support standard 2-segment GCP RPC patterns (`service.method`) as well as 3+ segment paths (24ef8039)
     const matches = combined.match(/`([a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+)`/g) || [];
-    extractedMethods = Array.from(new Set(matches.map((m) => m.slice(1, -1)))).slice(0, 6);
+    const filtered = matches
+      .map((m) => m.slice(1, -1))
+      .filter((token) => {
+        if (/^(schemas|resources|parameters|auth)\./i.test(token)) return false;
+        if (/\.(?:v\d+(?:alpha\d*|beta\d*|p\d+)?)$/i.test(token)) return false;
+        if (/^[A-Z]/.test(token)) return false;
+        return true;
+      });
+    extractedMethods = Array.from(new Set(filtered)).slice(0, 6);
   }
 
   const targetPaths = insight.target_paths || insight.extracted_paths || [];
