@@ -1,4 +1,6 @@
 ---
+import { safeJsonLd } from '../lib/feed';
+
 export interface BreadcrumbItem {
   label: string;
   href?: string;
@@ -68,7 +70,7 @@ const breadcrumbSchema =
 </nav>
 
 {breadcrumbSchema && (
-  <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
+  <script type="application/ld+json" set:html={safeJsonLd(breadcrumbSchema)} />
 )}
 
 <style>

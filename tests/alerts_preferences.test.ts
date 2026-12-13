@@ -85,4 +85,23 @@ describe('Alert preferences & unsubscribe safety', () => {
     const wildcardRule = fbJson.hosting.headers.find((h: any) => h.source === '**');
     expect(wildcardRule.headers).toContainEqual({ key: 'X-Frame-Options', value: 'DENY' });
   });
+
+  it('enforces hardened Firestore security rules and atomic batched reaction sync', () => {
+    const rulesSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/firestore.rules'),
+      'utf-8'
+    );
+    expect(rulesSource).toContain('allow read: if isOwner(userId);');
+    expect(rulesSource).toContain("request.auth.token.email_verified == true");
+    expect(rulesSource).toContain("resource.data.get('reaction_counts', {})");
+    expect(rulesSource).toContain('getAfter(');
+    expect(rulesSource).toContain('isValidWatchedServices(');
+
+    const firebaseSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/lib/firebase.ts'),
+      'utf-8'
+    );
+    expect(firebaseSource).toContain('writeBatch(dbInstance)');
+    expect(firebaseSource).toContain('batch.commit()');
+  });
 });

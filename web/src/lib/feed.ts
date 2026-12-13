@@ -28,6 +28,31 @@ export function isSafeMarkdownUrl(rawHref: unknown): boolean {
   }
 }
 
+export function safeJsonLd(data: unknown): string {
+  const serialized = JSON.stringify(data) ?? 'null';
+  return serialized
+    .replaceAll('<', '\\u003c')
+    .replaceAll('>', '\\u003e')
+    .replaceAll('&', '\\u0026')
+    .replaceAll('\u2028', '\\u2028')
+    .replaceAll('\u2029', '\\u2029');
+}
+
+export function sanitizeExternalHttpUrl(rawUrl: unknown): string | undefined {
+  if (typeof rawUrl !== 'string') return undefined;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.startsWith('//')) return undefined;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return undefined;
+    }
+    return parsed.toString();
+  } catch {
+    return undefined;
+  }
+}
+
 // Secure Marked instance that neutralizes embedded raw HTML and unsafe URL schemes
 const safeMarkdownParser = new Marked({
   gfm: true,
@@ -319,15 +344,15 @@ export function getDiscoveryMetaForApi(apiOrService: string): { discoveryRestUrl
 
   if (item) {
     return {
-      discoveryRestUrl: item.discoveryRestUrl,
-      documentationLink: item.documentationLink,
+      discoveryRestUrl: sanitizeExternalHttpUrl(item.discoveryRestUrl),
+      documentationLink: sanitizeExternalHttpUrl(item.documentationLink),
     };
   }
 
   if (normalized.includes('.')) {
     const [name, ver] = normalized.split('.');
     return {
-      discoveryRestUrl: `https://${name}.googleapis.com/$discovery/rest?version=${ver || 'v1'}`,
+      discoveryRestUrl: sanitizeExternalHttpUrl(`https://${name}.googleapis.com/$discovery/rest?version=${ver || 'v1'}`),
     };
   }
 
@@ -437,7 +462,9 @@ export async function fetchFromFirestore(): Promise<FeedEntry[] | null> {
       const official_release_date = normalizeReleaseDate(
         f.official_release_date?.timestampValue || f.official_release_date?.stringValue
       );
-      const official_release_notes_url = normalizeOptionalString(f.official_release_notes_url?.stringValue);
+      const official_release_notes_url = sanitizeExternalHttpUrl(
+        normalizeOptionalString(f.official_release_notes_url?.stringValue)
+      );
 
       let breaking_reasons: string[] | undefined = undefined;
       if (f.breaking_reasons?.arrayValue?.values) {
@@ -492,8 +519,8 @@ export async function fetchFromFirestore(): Promise<FeedEntry[] | null> {
       const category = canonicalMeta?.category || (f.category?.stringValue as ServiceCategory) || getCategoryForService(service || api);
 
       const discoMeta = getDiscoveryMetaForApi(api || service);
-      const discoveryRestUrl = f.discovery_rest_url?.stringValue || discoMeta.discoveryRestUrl;
-      const documentationLink = f.documentation_link?.stringValue || discoMeta.documentationLink;
+      const discoveryRestUrl = sanitizeExternalHttpUrl(f.discovery_rest_url?.stringValue) || discoMeta.discoveryRestUrl;
+      const documentationLink = sanitizeExternalHttpUrl(f.documentation_link?.stringValue) || discoMeta.documentationLink;
 
       return {
         slug: getVersionlessChangeSlug(id, api, dateStr),
@@ -599,7 +626,7 @@ export function getLocalFeedEntries(): FeedEntry[] {
         parsedLeadTime !== undefined && Number.isFinite(parsedLeadTime) ? parsedLeadTime : undefined;
       const generated_at = doc.generated_at ? String(doc.generated_at) : undefined;
       const official_release_date = normalizeReleaseDate(doc.official_release_date);
-      const official_release_notes_url = normalizeOptionalString(doc.official_release_notes_url);
+      const official_release_notes_url = sanitizeExternalHttpUrl(normalizeOptionalString(doc.official_release_notes_url));
       const breaking_reasons =
         Array.isArray(doc.breaking_reasons) && doc.breaking_reasons.length > 0
           ? doc.breaking_reasons.map((r: any) => String(r)).filter(Boolean)
@@ -609,8 +636,8 @@ export function getLocalFeedEntries(): FeedEntry[] {
       const stats = doc.stats || undefined;
 
       const discoMeta = getDiscoveryMetaForApi(api || service);
-      const discoveryRestUrl = doc.discovery_rest_url || discoMeta.discoveryRestUrl;
-      const documentationLink = doc.documentation_link || discoMeta.documentationLink;
+      const discoveryRestUrl = sanitizeExternalHttpUrl(doc.discovery_rest_url) || discoMeta.discoveryRestUrl;
+      const documentationLink = sanitizeExternalHttpUrl(doc.documentation_link) || discoMeta.documentationLink;
 
       entries.push({
         slug,

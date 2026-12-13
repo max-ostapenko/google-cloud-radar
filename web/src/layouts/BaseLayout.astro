@@ -4,6 +4,7 @@ import Footer from "../components/Footer.astro";
 import Sidebar from "../components/Sidebar.astro";
 import AlertsModal from "../components/AlertsModal.astro";
 import ShareScoopModal from "../components/ShareScoopModal.astro";
+import { safeJsonLd } from "../lib/feed";
 import "../styles/global.css";
 
 interface Props {
@@ -68,8 +69,8 @@ const defaultSchema = {
 };
 
 const jsonLd = schemaData
-  ? JSON.stringify(schemaData)
-  : JSON.stringify(defaultSchema);
+  ? safeJsonLd(schemaData)
+  : safeJsonLd(defaultSchema);
 
 const posthogKey = (import.meta.env.PUBLIC_POSTHOG_KEY || process.env.PUBLIC_POSTHOG_KEY || "phc_oYXtjEtiNUMCZTGfjJGBocuauJWYUJhxrgBJeHopjVfx").trim();
 const posthogHost = (import.meta.env.PUBLIC_POSTHOG_HOST || process.env.PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com").trim();
