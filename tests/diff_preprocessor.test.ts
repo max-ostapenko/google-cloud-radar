@@ -1223,5 +1223,125 @@ describe('Diff Preprocessor', () => {
     expect(res!.breaking_reasons.some((r: string) => r.includes('newOutputOnly'))).toBe(false);
     expect(res!.breaking_reasons.some((r: string) => r.includes('BrandNewSchema'))).toBe(false);
   });
+
+  it('handles resources.schemas method parameters and schema properties named methods without collisions (72940507)', () => {
+    const old = {
+      schemas: {
+        AuthConfig: {
+          properties: {
+            keep: { type: 'string' },
+            methods: {
+              type: 'array',
+              items: { type: 'string' },
+            },
+          },
+        },
+      },
+      resources: {
+        schemas: {
+          methods: {
+            get: {
+              httpMethod: 'GET',
+              parameters: {
+                schemaId: { type: 'string', repeated: true },
+                filter: { type: 'string' },
+              },
+            },
+          },
+        },
+      },
+    };
+    const next = {
+      schemas: {
+        AuthConfig: {
+          properties: {
+            keep: { type: 'string' },
+          },
+        },
+      },
+      resources: {
+        schemas: {
+          methods: {
+            get: {
+              httpMethod: 'GET',
+              parameters: {
+                schemaId: { type: 'string' },
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const res = diff_preprocessor.buildStructuredDiff(
+      'test.v1.json',
+      JSON.stringify(old),
+      JSON.stringify(next)
+    );
+    expect(res).not.toBeNull();
+    expect(res!.is_breaking).toBe(true);
+    expect(res!.breaking_reasons).toContain("Removed parameter 'filter' from method");
+    expect(res!.breaking_reasons).toContain("Parameter 'schemaId' is no longer repeated");
+    expect(res!.breaking_reasons).toContain("Removed property 'methods' from schema 'AuthConfig'");
+    expect(res!.breaking_reasons.some((r: string) => r.includes('Removed API method'))).toBe(false);
+  });
+
+  it('detects type<->$ref swaps, format removals/modifications, and array item swaps without false property removals (72940507)', () => {
+    const old = {
+      schemas: {
+        ItemRecord: {
+          properties: {
+            payload: { type: 'string' },
+            refPayload: { $ref: 'LegacyBox' },
+            createdAt: { type: 'string', format: 'google-datetime' },
+            updatedAt: { type: 'string', format: 'google-datetime' },
+            tags: { type: 'array', items: { type: 'string' } },
+            codes: { type: 'array', items: { type: 'string', format: 'byte' } },
+          },
+        },
+      },
+    };
+    const next = {
+      schemas: {
+        ItemRecord: {
+          properties: {
+            payload: { $ref: 'NewPayload' },
+            refPayload: { type: 'object' },
+            createdAt: { type: 'string' },
+            updatedAt: { type: 'string', format: 'date-time' },
+            tags: { type: 'array', items: { $ref: 'TagObj' } },
+            codes: { type: 'array', items: { type: 'string', format: 'int64' } },
+          },
+        },
+      },
+    };
+
+    const res = diff_preprocessor.buildStructuredDiff(
+      'test.v1.json',
+      JSON.stringify(old),
+      JSON.stringify(next)
+    );
+    expect(res).not.toBeNull();
+    expect(res!.is_breaking).toBe(true);
+    expect(res!.breaking_reasons).toContain(
+      "Property 'payload' in schema 'ItemRecord' changed type from 'string' to referenced type 'NewPayload'"
+    );
+    expect(res!.breaking_reasons).toContain(
+      "Property 'refPayload' in schema 'ItemRecord' changed referenced type from 'LegacyBox' to 'object'"
+    );
+    expect(res!.breaking_reasons).toContain(
+      "Property 'createdAt' in schema 'ItemRecord' removed format 'google-datetime'"
+    );
+    expect(res!.breaking_reasons).toContain(
+      "Property 'updatedAt' in schema 'ItemRecord' changed format from 'google-datetime' to 'date-time'"
+    );
+    expect(res!.breaking_reasons).toContain(
+      "Array property 'tags' in schema 'ItemRecord' changed item type from 'string' to referenced type 'TagObj'"
+    );
+    expect(res!.breaking_reasons).toContain(
+      "Array property 'codes' in schema 'ItemRecord' changed item format from 'byte' to 'int64'"
+    );
+    expect(res!.breaking_reasons.some((r: string) => r.startsWith('Removed property'))).toBe(false);
+  });
 });
 

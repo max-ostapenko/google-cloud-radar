@@ -5,7 +5,7 @@ import {
   isDuplicateDiff,
   runDiffToFeed,
 } from '../scripts/diff_to_feed.ts';
-import { callWithRetry, isRetryableGeminiError, parseModelJson } from '../scripts/llm_client.ts';
+import { buildPromptDiffPayload, callWithRetry, isRetryableGeminiError, parseModelJson } from '../scripts/llm_client.ts';
 
 describe('Diff To Feed Deduplication', () => {
   it('extract_method_and_path_metadata', () => {
@@ -274,6 +274,40 @@ describe('runDiffToFeed failure handling', () => {
         writeInsightsFn: () => [],
       })
     ).rejects.toThrow('LLM analysis failed for 1 API(s): bigquery.v2');
+  });
+
+  it('buildPromptDiffPayload strips target_paths, caps extracted_methods, and deduplicates _stats (f58186a6)', () => {
+    const manyMethods = Array.from({ length: 75 }, (_, i) => `svc.res.m${i}`);
+    const manyPaths = Array.from({ length: 500 }, (_, i) => `schemas.S${i}.properties.p.type`);
+    const payload = buildPromptDiffPayload({
+      api: 'bigtableadmin.v2',
+      is_breaking: true,
+      breaking_reasons: ['Removed method m0'],
+      added: [],
+      removed: [],
+      modified: [],
+      extracted_methods: manyMethods,
+      target_paths: manyPaths,
+      _stats: {
+        added_count: 10,
+        removed_count: 20,
+        modified_count: 30,
+        description_only_modified: 5,
+        is_breaking: true,
+        breaking_reasons: ['Removed method m0'],
+      },
+    });
+
+    expect(payload).not.toHaveProperty('target_paths');
+    expect(payload.extracted_methods).toHaveLength(50);
+    expect(payload.extracted_methods_truncated_count).toBe(25);
+    expect(payload._stats).toEqual({
+      added_count: 10,
+      removed_count: 20,
+      modified_count: 30,
+      description_only_modified: 5,
+    });
+    expect(payload.breaking_reasons).toEqual(['Removed method m0']);
   });
 });
 

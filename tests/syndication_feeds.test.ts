@@ -226,12 +226,22 @@ describe('Syndication Feed Serializers & Release Lifecycle Metadata', () => {
 
     expect(deduplicated).toHaveLength(1);
     expect(deduplicated[0].api).toBe('aiplatform.v1');
-    expect(deduplicated[0].breaking).toBe(true);
-    expect(deduplicated[0].impact).toBe('high');
-    expect(deduplicated[0].status).toBe('released');
-    expect(deduplicated[0].lead_time_days).toBe(3);
-    expect(deduplicated[0].official_release_date).toBe('2026-11-16');
-    expect(deduplicated[0].official_release_notes_url).toBe(
+    // GA v1 must retain its own non-breaking/canary status instead of inheriting beta sibling flags (85e007fb)
+    expect(deduplicated[0].breaking).toBe(false);
+    expect(deduplicated[0].impact).toBe('medium');
+    expect(deduplicated[0].status).toBe('canary');
+    expect(deduplicated[0].lead_time_days).toBeUndefined();
+    expect(deduplicated[0].official_release_date).toBeUndefined();
+    expect(deduplicated[0].official_release_notes_url).toBeUndefined();
+
+    // Sibling v1beta1 preserves its own breaking/released lifecycle metadata inside siblingVersions
+    const betaSibling = deduplicated[0].siblingVersions?.find((s) => s.api === 'aiplatform.v1beta1');
+    expect(betaSibling?.breaking).toBe(true);
+    expect(betaSibling?.impact).toBe('high');
+    expect(betaSibling?.status).toBe('released');
+    expect(betaSibling?.lead_time_days).toBe(3);
+    expect(betaSibling?.official_release_date).toBe('2026-11-16');
+    expect(betaSibling?.official_release_notes_url).toBe(
       'https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes#November_16_2026'
     );
   });

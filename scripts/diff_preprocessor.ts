@@ -179,15 +179,14 @@ export interface ParsedSchemaPropertyPath {
 }
 
 export function parseSchemaPropertyPath(parts: string[]): ParsedSchemaPropertyPath | null {
-  const sIdx = parts.indexOf('schemas');
-  if (sIdx === -1 || parts.length <= sIdx + 3 || parts[sIdx + 2] !== 'properties') {
+  if (parts[0] !== 'schemas' || parts.length <= 3 || parts[2] !== 'properties') {
     return null;
   }
 
-  const schemaName = parts[sIdx + 1];
+  const schemaName = parts[1];
   const propSegments: string[] = [];
-  let idx = sIdx + 2;
-  let lastPropEndIdx = sIdx + 2;
+  let idx = 2;
+  let lastPropEndIdx = 2;
 
   while (idx < parts.length) {
     if (parts[idx] === 'properties' && idx + 1 < parts.length) {
@@ -258,12 +257,27 @@ export interface ParsedMethodParameterPath {
   attr: string;
 }
 
-export function parseMethodParameterPath(parts: string[]): ParsedMethodParameterPath | null {
-  if (!parts.includes('parameters') || parts.includes('schemas')) {
-    return null;
+function findScopedMethodIndex(parts: string[]): number {
+  if (parts[0] !== 'resources' && parts[0] !== 'methods') {
+    return -1;
   }
-  const pIdx = parts.indexOf('parameters');
-  if (parts.length !== pIdx + 3) {
+  return parts.indexOf('methods');
+}
+
+function findScopedParameterIndex(parts: string[]): number {
+  if (parts[0] === 'parameters') {
+    return 0;
+  }
+  const mIdx = findScopedMethodIndex(parts);
+  if (mIdx === -1) {
+    return -1;
+  }
+  return parts.indexOf('parameters', mIdx + 2);
+}
+
+export function parseMethodParameterPath(parts: string[]): ParsedMethodParameterPath | null {
+  const pIdx = findScopedParameterIndex(parts);
+  if (pIdx === -1 || parts.length !== pIdx + 3) {
     return null;
   }
   const methodSegments = parts
@@ -390,22 +404,22 @@ export function detectBreakingChanges(
   for (const p of addedPaths) {
     const parts = p.split('.');
     const newVal = newFlat[p];
+    const addedParamIdx = findScopedParameterIndex(parts);
     if (
-      parts[parts.length - 1] === 'required' &&
-      parts.includes('parameters') &&
+      addedParamIdx !== -1 &&
+      parts.length === addedParamIdx + 3 &&
+      parts[addedParamIdx + 2] === 'required' &&
       (newVal === true || newVal === 'true')
     ) {
       // Only flag as breaking if the parent method already existed; new methods with required params are additive (50fb807f)
       let isNewMethod = false;
-      if (parts.includes('methods')) {
-        const mIdx = parts.indexOf('methods');
-        if (parts.length > mIdx + 1) {
-          const methodPrefix = parts.slice(0, mIdx + 2).join('.');
-          isNewMethod = !oldPrefixes.has(methodPrefix);
-        }
+      const mIdx = findScopedMethodIndex(parts);
+      if (mIdx !== -1 && parts.length > mIdx + 1) {
+        const methodPrefix = parts.slice(0, mIdx + 2).join('.');
+        isNewMethod = !oldPrefixes.has(methodPrefix);
       }
       if (!isNewMethod) {
-        const paramName = parts.length >= 2 ? parts[parts.length - 2] : 'parameter';
+        const paramName = parts[addedParamIdx + 1] || 'parameter';
         addReason(`Parameter '${paramName}' was changed to strictly required`);
       }
     } else {
@@ -445,9 +459,9 @@ export function detectBreakingChanges(
             for (const reason of detectAip203BreakingReasons(p, '', newVal)) {
               addReason(reason);
             }
-          } else if (parts.includes('methods')) {
-            const mIdx = parts.indexOf('methods');
-            if (parts.length > mIdx + 1) {
+          } else {
+            const mIdx = findScopedMethodIndex(parts);
+            if (mIdx !== -1 && parts.length > mIdx + 1) {
               const methodPrefix = parts.slice(0, mIdx + 2).join('.');
               if (oldPrefixes.has(methodPrefix)) {
                 for (const reason of detectAip203BreakingReasons(p, '', newVal)) {
@@ -468,42 +482,38 @@ export function detectBreakingChanges(
     const parts = p.split('.');
 
     // Removed API method
-    if (parts.includes('methods')) {
-      const idx = parts.indexOf('methods');
-      if (parts.length > idx + 1) {
-        const methodName = parts[idx + 1];
-        if (
-          parts.length === idx + 2 ||
-          (parts.length === idx + 3 && ['httpMethod', 'id', 'path'].includes(parts[idx + 2]))
-        ) {
-          addReason(`Removed API method '${methodName}'`);
-        }
+    const removedMethodIdx = findScopedMethodIndex(parts);
+    if (removedMethodIdx !== -1 && parts.length > removedMethodIdx + 1) {
+      const methodName = parts[removedMethodIdx + 1];
+      if (
+        parts.length === removedMethodIdx + 2 ||
+        (parts.length === removedMethodIdx + 3 && ['httpMethod', 'id', 'path'].includes(parts[removedMethodIdx + 2]))
+      ) {
+        addReason(`Removed API method '${methodName}'`);
       }
     }
 
-    // Removed parameter from method or root service definition (2e7659ed)
-    if (parts.includes('parameters') && !parts.includes('schemas')) {
-      const idx = parts.indexOf('parameters');
-      if (parts.length > idx + 1) {
-        const paramName = parts[idx + 1];
+    // Removed parameter or parameter attribute from method or root service definition (2e7659ed, 72940507)
+    const removedParamIdx = findScopedParameterIndex(parts);
+    if (removedParamIdx !== -1 && parts.length > removedParamIdx + 1) {
+      const paramName = parts[removedParamIdx + 1];
+      const paramPrefix = parts.slice(0, removedParamIdx + 2).join('.');
+      const scope = removedMethodIdx !== -1 ? 'method' : 'service';
+      if (!newPrefixes.has(paramPrefix)) {
         if (
-          parts.length === idx + 2 ||
-          (parts.length === idx + 3 && ['type', 'location', 'format'].includes(parts[idx + 2]))
+          parts.length === removedParamIdx + 2 ||
+          (parts.length === removedParamIdx + 3 && ['type', 'location', 'format', 'repeated'].includes(parts[removedParamIdx + 2]))
         ) {
-          const scope = parts.includes('methods') ? 'method' : 'service';
           addReason(`Removed parameter '${paramName}' from ${scope}`);
         }
-      }
-    }
-
-    // Removed default value from method parameter
-    if (parts[parts.length - 1] === 'default' && parts.includes('parameters') && !parts.includes('schemas')) {
-      const pIdx = parts.indexOf('parameters');
-      if (parts.length > pIdx + 1) {
-        const paramName = parts[pIdx + 1];
-        const paramPrefix = parts.slice(0, pIdx + 2).join('.');
-        if (newPrefixes.has(paramPrefix)) {
+      } else if (parts.length === removedParamIdx + 3) {
+        const attr = parts[removedParamIdx + 2];
+        if (attr === 'default') {
           addReason(`Default value for parameter '${paramName}' was removed`);
+        } else if (attr === 'format') {
+          addReason(`Parameter '${paramName}' removed format '${oldFlat[p]}'`);
+        } else if (attr === 'repeated' && (oldFlat[p] === true || oldFlat[p] === 'true')) {
+          addReason(`Parameter '${paramName}' is no longer repeated`);
         }
       }
     }
@@ -530,15 +540,50 @@ export function detectBreakingChanges(
       }
     }
 
-    // Removed schema property
+    // Removed schema property or attribute swap (72940507)
     const removedSchemaProp = parseSchemaPropertyPath(parts);
-    if (
-      removedSchemaProp &&
-      (removedSchemaProp.attrParts.length === 0 ||
-        (removedSchemaProp.attrParts.length === 1 &&
-          ['type', '$ref', 'format'].includes(removedSchemaProp.attrParts[0])))
-    ) {
-      addReason(`Removed property '${removedSchemaProp.propPath}' from schema '${removedSchemaProp.schemaName}'`);
+    if (removedSchemaProp) {
+      const { schemaName, propPath, propPrefix, attrParts } = removedSchemaProp;
+      if (!newPrefixes.has(propPrefix)) {
+        if (
+          attrParts.length === 0 ||
+          (attrParts.length === 1 && ['type', '$ref', 'format'].includes(attrParts[0]))
+        ) {
+          addReason(`Removed property '${propPath}' from schema '${schemaName}'`);
+        }
+      } else if (attrParts.length === 1) {
+        const attr = attrParts[0];
+        if (attr === 'type' && newFlat[`${propPrefix}.$ref`] !== undefined) {
+          addReason(
+            `Property '${propPath}' in schema '${schemaName}' changed type from '${oldFlat[p]}' to referenced type '${newFlat[`${propPrefix}.$ref`]}'`
+          );
+        } else if (attr === '$ref' && newFlat[`${propPrefix}.type`] !== undefined) {
+          addReason(
+            `Property '${propPath}' in schema '${schemaName}' changed referenced type from '${oldFlat[p]}' to '${newFlat[`${propPrefix}.type`]}'`
+          );
+        } else if (attr === 'format') {
+          addReason(`Property '${propPath}' in schema '${schemaName}' removed format '${oldFlat[p]}'`);
+        }
+      } else if (
+        attrParts.length === 2 &&
+        attrParts[0] === 'items' &&
+        newPrefixes.has(`${propPrefix}.items`)
+      ) {
+        const itemAttr = attrParts[1];
+        if (itemAttr === 'type' && newFlat[`${propPrefix}.items.$ref`] !== undefined) {
+          addReason(
+            `Array property '${propPath}' in schema '${schemaName}' changed item type from '${oldFlat[p]}' to referenced type '${newFlat[`${propPrefix}.items.$ref`]}'`
+          );
+        } else if (itemAttr === '$ref' && newFlat[`${propPrefix}.items.type`] !== undefined) {
+          addReason(
+            `Array property '${propPath}' in schema '${schemaName}' changed item referenced type from '${oldFlat[p]}' to '${newFlat[`${propPrefix}.items.type`]}'`
+          );
+        } else if (itemAttr === 'format') {
+          addReason(
+            `Array property '${propPath}' in schema '${schemaName}' removed item format '${oldFlat[p]}'`
+          );
+        }
+      }
     }
   }
 
@@ -549,31 +594,18 @@ export function detectBreakingChanges(
     const newVal = newFlat[p];
 
     // Parameter made required
-    if (parts[parts.length - 1] === 'required' && parts.includes('parameters')) {
-      if ((oldVal === false || oldVal === null || oldVal === 'false') && (newVal === true || newVal === 'true')) {
-        const paramName = parts.length >= 2 ? parts[parts.length - 2] : 'parameter';
-        addReason(`Parameter '${paramName}' was changed to strictly required`);
-      }
-    }
-
-    // Parameter default value changed
-    if (parts[parts.length - 1] === 'default' && parts.includes('parameters') && !parts.includes('schemas')) {
-      const pIdx = parts.indexOf('parameters');
-      if (parts.length > pIdx + 1) {
-        const paramName = parts[pIdx + 1];
-        addReason(`Default value for parameter '${paramName}' changed from '${oldVal}' to '${newVal}'`);
-      }
-    }
-
-    // Parameter attribute changes (type, location, format, repeated) (813ac203)
-    if (parts.includes('parameters') && !parts.includes('schemas')) {
-      const pIdx = parts.indexOf('parameters');
-      if (parts.length === pIdx + 3) {
-        const paramName = parts[pIdx + 1];
-        const attr = parts[pIdx + 2];
-        if (['type', 'location', 'format', 'repeated'].includes(attr) && oldVal !== newVal) {
-          addReason(`Parameter '${paramName}' changed ${attr} from '${oldVal}' to '${newVal}'`);
+    const modParamIdx = findScopedParameterIndex(parts);
+    if (modParamIdx !== -1 && parts.length === modParamIdx + 3) {
+      const paramName = parts[modParamIdx + 1];
+      const attr = parts[modParamIdx + 2];
+      if (attr === 'required') {
+        if ((oldVal === false || oldVal === null || oldVal === 'false') && (newVal === true || newVal === 'true')) {
+          addReason(`Parameter '${paramName}' was changed to strictly required`);
         }
+      } else if (attr === 'default') {
+        addReason(`Default value for parameter '${paramName}' changed from '${oldVal}' to '${newVal}'`);
+      } else if (['type', 'location', 'format', 'repeated'].includes(attr) && oldVal !== newVal) {
+        addReason(`Parameter '${paramName}' changed ${attr} from '${oldVal}' to '${newVal}'`);
       }
     }
 
@@ -592,6 +624,8 @@ export function detectBreakingChanges(
         addReason(`Property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed type from '${oldVal}' to '${newVal}'`);
       } else if (attr === '$ref' && modSchemaProp.attrParts.length === 1 && oldVal !== newVal) {
         addReason(`Property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed referenced type from '${oldVal}' to '${newVal}'`);
+      } else if (attr === 'format' && modSchemaProp.attrParts.length === 1 && oldVal !== newVal) {
+        addReason(`Property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed format from '${oldVal}' to '${newVal}'`);
       } else if (
         attr === 'readOnly' &&
         modSchemaProp.attrParts.length === 1 &&
@@ -612,28 +646,28 @@ export function detectBreakingChanges(
           addReason(`Array property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed item type from '${oldVal}' to '${newVal}'`);
         } else if (itemAttr === '$ref' && oldVal !== newVal) {
           addReason(`Array property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed item referenced type from '${oldVal}' to '${newVal}'`);
+        } else if (itemAttr === 'format' && oldVal !== newVal) {
+          addReason(`Array property '${modSchemaProp.propPath}' in schema '${modSchemaProp.schemaName}' changed item format from '${oldVal}' to '${newVal}'`);
         }
       }
     }
 
     // Method HTTP verb, URI path template, or request/response schema $ref change (28516393)
-    if (parts.includes('methods')) {
-      const mIdx = parts.indexOf('methods');
-      if (parts.length > mIdx + 2) {
-        const methodName = parts[mIdx + 1];
-        const attr = parts[mIdx + 2];
-        if (attr === 'httpMethod' && oldVal !== newVal) {
-          addReason(`Method '${methodName}' changed HTTP verb from '${oldVal}' to '${newVal}'`);
-        } else if (attr === 'path' && oldVal !== newVal) {
-          addReason(`Method '${methodName}' URI path template changed from '${oldVal}' to '${newVal}'`);
-        } else if (
-          (attr === 'response' || attr === 'request') &&
-          parts.length > mIdx + 3 &&
-          parts[mIdx + 3] === '$ref' &&
-          oldVal !== newVal
-        ) {
-          addReason(`Method '${methodName}' ${attr} schema changed from '${oldVal}' to '${newVal}'`);
-        }
+    const modMethodIdx = findScopedMethodIndex(parts);
+    if (modMethodIdx !== -1 && parts.length > modMethodIdx + 2) {
+      const methodName = parts[modMethodIdx + 1];
+      const attr = parts[modMethodIdx + 2];
+      if (attr === 'httpMethod' && oldVal !== newVal) {
+        addReason(`Method '${methodName}' changed HTTP verb from '${oldVal}' to '${newVal}'`);
+      } else if (attr === 'path' && oldVal !== newVal) {
+        addReason(`Method '${methodName}' URI path template changed from '${oldVal}' to '${newVal}'`);
+      } else if (
+        (attr === 'response' || attr === 'request') &&
+        parts.length > modMethodIdx + 3 &&
+        parts[modMethodIdx + 3] === '$ref' &&
+        oldVal !== newVal
+      ) {
+        addReason(`Method '${methodName}' ${attr} schema changed from '${oldVal}' to '${newVal}'`);
       }
     }
   }
@@ -653,14 +687,12 @@ export function detectBreakingChanges(
     if (touchedEnumTargets.has(prefix) || !newPrefixes.has(prefix)) return;
 
     const parts = k.split('.');
-    if (parts.includes('parameters') && !parts.includes('schemas')) {
-      const pIdx = parts.indexOf('parameters');
-      if (parts.length > pIdx + 1) {
-        touchedEnumTargets.set(prefix, {
-          name: parts[pIdx + 1],
-          context: 'parameter',
-        });
-      }
+    const enumParamIdx = findScopedParameterIndex(parts);
+    if (enumParamIdx !== -1 && parts.length > enumParamIdx + 1) {
+      touchedEnumTargets.set(prefix, {
+        name: parts[enumParamIdx + 1],
+        context: 'parameter',
+      });
       return;
     }
 

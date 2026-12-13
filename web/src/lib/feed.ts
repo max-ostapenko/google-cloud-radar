@@ -980,12 +980,6 @@ export function enrichWithSiblingVersions(entries: FeedEntry[]): FeedEntry[] {
   return entries;
 }
 
-const IMPACT_ORDER: Record<'low' | 'medium' | 'high', number> = {
-  low: 0,
-  medium: 1,
-  high: 2,
-};
-
 export function deduplicateFeedSiblingVersions(entries: FeedEntry[]): FeedEntry[] {
   return entries
     .filter((entry) => {
@@ -995,48 +989,10 @@ export function deduplicateFeedSiblingVersions(entries: FeedEntry[]): FeedEntry[
     .map((entry) => {
       const siblings = entry.siblingVersions;
       if (!siblings || siblings.length <= 1) return entry;
-      const highestImpact = siblings.reduce<'low' | 'medium' | 'high'>(
-        (acc, sib) => (IMPACT_ORDER[sib.impact] > IMPACT_ORDER[acc] ? sib.impact : acc),
-        entry.impact
-      );
-
-      const releasedSibling =
-        entry.status === 'released'
-          ? entry
-          : siblings.find((sib) => sib.status === 'released');
-      const nonCanarySibling =
-        entry.status && entry.status !== 'canary'
-          ? entry
-          : siblings.find((sib) => sib.status && sib.status !== 'canary');
-      const lifecycleSource = releasedSibling ?? nonCanarySibling;
-
-      const resolvedStatus: ChangeStatus = releasedSibling
-        ? 'released'
-        : (nonCanarySibling?.status ?? entry.status ?? 'canary');
-      const resolvedLeadTime =
-        entry.lead_time_days ??
-        lifecycleSource?.lead_time_days ??
-        siblings.find((sib) => sib.lead_time_days !== undefined && sib.lead_time_days !== null)?.lead_time_days;
-      const resolvedReleaseDate =
-        normalizeReleaseDate(entry.official_release_date) ??
-        normalizeReleaseDate(lifecycleSource?.official_release_date) ??
-        normalizeReleaseDate(siblings.find((sib) => sib.official_release_date)?.official_release_date);
-      const resolvedReleaseNotesUrl =
-        normalizeOptionalString(entry.official_release_notes_url) ??
-        normalizeOptionalString(lifecycleSource?.official_release_notes_url) ??
-        normalizeOptionalString(siblings.find((sib) => sib.official_release_notes_url)?.official_release_notes_url);
 
       return {
         ...entry,
-        breaking: siblings.some((sib) => sib.breaking),
-        impact: highestImpact,
         generated_at: entry.generated_at || siblings.find((sib) => sib.generated_at)?.generated_at,
-        status: resolvedStatus,
-        ...(resolvedLeadTime !== undefined ? { lead_time_days: resolvedLeadTime } : {}),
-        ...(resolvedReleaseDate !== undefined ? { official_release_date: resolvedReleaseDate } : {}),
-        ...(resolvedReleaseNotesUrl !== undefined
-          ? { official_release_notes_url: resolvedReleaseNotesUrl }
-          : {}),
       };
     });
 }
