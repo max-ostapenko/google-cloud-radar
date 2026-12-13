@@ -6,17 +6,24 @@ import { deduplicateFeedSiblingVersions, getAllFeedEntries, isIndexableChange, p
 
 export async function getStaticPaths() {
   const entries = deduplicateFeedSiblingVersions(await getAllFeedEntries());
-  return entries.map((entry) => ({
-    params: { slug: entry.slug },
-    props: { entry },
-  }));
+  return entries.map((entry) => {
+    const svcSlug = slugify(entry.service);
+    const relatedEntries = entries
+      .filter((other) => other.slug !== entry.slug && slugify(other.service) === svcSlug)
+      .slice(0, 4);
+    return {
+      params: { slug: entry.slug },
+      props: { entry, relatedEntries },
+    };
+  });
 }
 
 interface Props {
   entry: FeedEntry;
+  relatedEntries?: FeedEntry[];
 }
 
-const { entry } = Astro.props;
+const { entry, relatedEntries = [] } = Astro.props;
 
 const formattedDate = new Date(entry.date + "T00:00:00Z").toLocaleDateString(
   "en-US",
@@ -608,7 +615,9 @@ const shouldIndex = isIndexableChange(entry);
           {
             entry.tags && entry.tags.length > 0 && (
               <div class="tags-section">
-                {entry.tags.map((tag) => <span class="tag-chip">#{tag}</span>)}
+                {entry.tags.map((tag) => (
+                  <a href={`/?q=${encodeURIComponent(tag)}&timeline=all`} class="tag-chip">#{tag}</a>
+                ))}
               </div>
             )
           }
@@ -649,6 +658,34 @@ const shouldIndex = isIndexableChange(entry);
         </div>
       </footer>
     </article>
+
+    {
+      relatedEntries.length > 0 && (
+        <section class="related-updates-section" aria-label={`More ${entry.service} updates`}>
+          <div class="related-updates-header">
+            <h2>More {entry.service} Updates</h2>
+            <a href={`/services/${serviceSlug}`} class="related-hub-link">
+              View all {entry.service} updates →
+            </a>
+          </div>
+          <div class="related-updates-grid">
+            {relatedEntries.map((rel) => (
+              <a href={`/changes/${rel.slug}`} class="related-update-card">
+                <div class="related-update-meta">
+                  <time datetime={rel.date}>{rel.date}</time>
+                  {rel.breaking ? (
+                    <span class="related-badge related-badge-breaking">Breaking</span>
+                  ) : rel.impact === 'high' ? (
+                    <span class="related-badge related-badge-high">High Impact</span>
+                  ) : null}
+                </div>
+                <div class="related-update-title">{rel.title}</div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )
+    }
   </div>
 </BaseLayout>
 
@@ -1472,6 +1509,102 @@ const shouldIndex = isIndexableChange(entry);
     padding: 2px 8px;
     border-radius: 4px;
     font-weight: 500;
+    text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .tag-chip:hover {
+    border-color: var(--google-blue);
+    color: var(--google-blue);
+  }
+
+  .related-updates-section {
+    margin-top: 24px;
+    padding: 20px 24px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+  }
+
+  .related-updates-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .related-updates-header h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .related-hub-link {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--google-blue);
+    text-decoration: none;
+  }
+
+  .related-hub-link:hover {
+    text-decoration: underline;
+  }
+
+  .related-updates-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  .related-update-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-canvas);
+    text-decoration: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .related-update-card:hover {
+    border-color: var(--google-blue);
+  }
+
+  .related-update-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+
+  .related-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+
+  .related-badge-breaking {
+    color: #c5221f;
+    background-color: rgba(217, 48, 37, 0.1);
+  }
+
+  .related-badge-high {
+    color: var(--google-blue);
+    background-color: rgba(26, 115, 232, 0.1);
+  }
+
+  .related-update-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.35;
   }
 
   @media (max-width: 768px) {

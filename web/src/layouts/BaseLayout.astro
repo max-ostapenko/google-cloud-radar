@@ -280,26 +280,36 @@ const posthogHost = (import.meta.env.PUBLIC_POSTHOG_HOST || process.env.PUBLIC_P
         </symbol>
       </defs>
     </svg>
-    <Header currentPath={Astro.url.pathname} />
+    <div data-nosnippet style="display:contents">
+      <Header currentPath={Astro.url.pathname} />
+    </div>
 
     <div class="app-layout">
       {
         showSidebar && (
-          <Sidebar
-            activeServiceSlug={activeServiceSlug}
-            activeCategory={activeCategory}
-          />
+          <div data-nosnippet style="display:contents">
+            <Sidebar
+              activeServiceSlug={activeServiceSlug}
+              activeCategory={activeCategory}
+            />
+          </div>
         )
       }
       <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
-      <main class="main-container">
-        <slot />
-        <Footer />
-      </main>
+      <div class="main-shell">
+        <main class="main-container">
+          <slot />
+        </main>
+        <div data-nosnippet style="display:contents">
+          <Footer />
+        </div>
+      </div>
     </div>
 
-    <AlertsModal />
-    <ShareScoopModal />
+    <div data-nosnippet style="display:contents">
+      <AlertsModal />
+      <ShareScoopModal />
+    </div>
 
     <style>
       .sidebar-backdrop {
