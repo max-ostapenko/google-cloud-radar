@@ -7,6 +7,7 @@ export interface SharePayload {
   methods?: string[];
   isBreaking?: boolean;
   leadTimeDays?: number;
+  version?: string;
 }
 
 export interface BoundedRedditBodyOptions {
@@ -39,8 +40,9 @@ export function truncateText(text: string, maxLength: number): string {
   return `${sliced.trimEnd()}…`;
 }
 
-export function buildPermalink(slug: string): string {
-  return `https://google-cloud-radar.com/changes/${slug}`;
+export function buildPermalink(slug: string, version?: string): string {
+  const base = `https://google-cloud-radar.com/changes/${slug}`;
+  return version && version.trim() ? `${base}#version=${encodeURIComponent(version.trim())}` : base;
 }
 
 export function buildRedditPostTitle(data: SharePayload): string {
@@ -59,7 +61,7 @@ export function buildRedditSubmitTitle(data: SharePayload): string {
  * Builds the complete, untruncated Reddit markdown post body for manual copy-paste.
  */
 export function buildFullRedditBody(data: SharePayload): string {
-  const permalink = buildPermalink(data.slug);
+  const permalink = buildPermalink(data.slug, data.version);
   const methods = (data.methods || []).filter((m) => m.trim().length > 0);
   return `New API changes detected for **${data.service}** (\`${data.api}\`) ahead of official release notes:\n\n**Summary:**\n${data.summary}\n\n${methods.length > 0 ? `**Methods Updated:**\n${methods.map((m) => `- \`${m}\``).join('\n')}\n` : ''}Tracked live on Google Cloud Radar:\n${permalink}`;
 }
@@ -108,7 +110,7 @@ export function buildBoundedRedditSubmitBody(
     MAX_REDDIT_SUBMIT_URL_LENGTH - 1
   );
 
-  const permalink = buildPermalink(data.slug);
+  const permalink = buildPermalink(data.slug, data.version);
   const rawSummary = (data.summary || '').trim();
   const methods = (data.methods || []).map((m) => m.trim()).filter((m) => m.length > 0);
 

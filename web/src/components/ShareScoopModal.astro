@@ -182,6 +182,7 @@
   import {
     buildBoundedRedditSubmitBody,
     buildFullRedditBody,
+    buildPermalink,
     buildRedditPostTitle,
     buildRedditSubmitTitle,
     buildRedditSubmitUrl,
@@ -221,7 +222,7 @@
 
     function openModal(data: SharePayload) {
       previouslyFocused = document.activeElement as HTMLElement | null;
-      const permalink = `https://google-cloud-radar.com/changes/${data.slug}`;
+      const permalink = buildPermalink(data.slug, data.version);
       const methods = data.methods || [];
 
       const tweetPrefix = `${data.isBreaking ? '[BREAKING] ' : ''}${data.service} (${data.api}): `;
@@ -350,8 +351,9 @@
         methods = JSON.parse(btn.getAttribute('data-share-methods') || '[]');
       } catch {}
       const isBreaking = btn.getAttribute('data-share-breaking') === 'true';
+      const version = btn.getAttribute('data-share-version') || undefined;
 
-      openModal({ slug, title, service, api, summary, methods, isBreaking });
+      openModal({ slug, title, service, api, summary, methods, isBreaking, version });
     });
 
     // Tabs
