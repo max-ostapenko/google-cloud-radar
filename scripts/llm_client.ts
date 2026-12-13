@@ -57,13 +57,25 @@ export const INSIGHT_RESPONSE_SCHEMA = {
   ],
 };
 
+const ALLOWED_INSIGHT_FIELDS = new Set(Object.keys(INSIGHT_RESPONSE_SCHEMA.properties));
+
 export function parseModelJson(raw: string): any {
   let cleaned = (raw || '').trim();
   // Strip markdown code fences if model wrapped response in ```json ... ``` (5d5d4406)
   if (cleaned.startsWith('```')) {
     cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
   }
-  return JSON.parse(cleaned);
+  const parsed = JSON.parse(cleaned);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return parsed;
+  }
+  const sanitized: Record<string, any> = {};
+  for (const key of ALLOWED_INSIGHT_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(parsed, key)) {
+      sanitized[key] = parsed[key];
+    }
+  }
+  return sanitized;
 }
 
 export function loadSystemPrompt(): string {

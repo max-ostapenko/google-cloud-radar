@@ -1095,9 +1095,9 @@ describe('Diff Preprocessor', () => {
     expect(resBreaking!.breaking_reasons).toContain(
       "Parameter 'parent' on 'jobs.create' became Required (AIP-203)"
     );
-    expect(
-      resBreaking!.breaking_reasons.some((r: string) => r.includes('brandNew'))
-    ).toBe(false);
+    expect(resBreaking!.breaking_reasons).toContain(
+      "Property 'brandNew' in schema 'Job' became Required (AIP-203)"
+    );
     expect(
       resBreaking!.modified.some((m: any) => m.path.includes('proseOnly'))
     ).toBe(false);
@@ -1149,6 +1149,79 @@ describe('Diff Preprocessor', () => {
       "Removed enum value 'C' from schema property 'field0 (schema: HugeSchema)'"
     );
     expect(elapsedMs).toBeLessThan(500);
+  });
+
+  it('flags newly added Required fields (period, colon, bracket) on existing schemas/methods while ignoring brand-new schemas and new Output only fields', () => {
+    const old = {
+      schemas: {
+        ExistingRequest: {
+          properties: {
+            keep: { type: 'string' },
+          },
+        },
+      },
+      resources: {
+        jobs: {
+          methods: {
+            list: {
+              httpMethod: 'GET',
+              parameters: {
+                pageSize: { type: 'integer', description: 'Optional. Page size.' },
+              },
+            },
+          },
+        },
+      },
+    };
+    const next = {
+      schemas: {
+        ExistingRequest: {
+          properties: {
+            keep: { type: 'string' },
+            newReqColon: { type: 'string', description: 'Required: Must be provided.' },
+            newReqBracket: { type: 'string', description: '[Required] Another required field.' },
+            newOutputOnly: { type: 'string', description: 'Output only. Server assigned.' },
+          },
+        },
+        BrandNewSchema: {
+          properties: {
+            fieldA: { type: 'string', description: 'Required. Only required on new schema.' },
+          },
+        },
+      },
+      resources: {
+        jobs: {
+          methods: {
+            list: {
+              httpMethod: 'GET',
+              parameters: {
+                pageSize: { type: 'integer', description: 'Optional. Page size.' },
+                tenantId: { type: 'string', description: 'Required: Tenant identifier.' },
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const res = diff_preprocessor.buildStructuredDiff(
+      'test.v1.json',
+      JSON.stringify(old),
+      JSON.stringify(next)
+    );
+    expect(res).not.toBeNull();
+    expect(res!.is_breaking).toBe(true);
+    expect(res!.breaking_reasons).toContain(
+      "Property 'newReqColon' in schema 'ExistingRequest' became Required (AIP-203)"
+    );
+    expect(res!.breaking_reasons).toContain(
+      "Property 'newReqBracket' in schema 'ExistingRequest' became Required (AIP-203)"
+    );
+    expect(res!.breaking_reasons).toContain(
+      "Parameter 'tenantId' on 'jobs.list' became Required (AIP-203)"
+    );
+    expect(res!.breaking_reasons.some((r: string) => r.includes('newOutputOnly'))).toBe(false);
+    expect(res!.breaking_reasons.some((r: string) => r.includes('BrandNewSchema'))).toBe(false);
   });
 });
 

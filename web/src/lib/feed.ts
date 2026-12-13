@@ -3,22 +3,64 @@ import path from 'node:path';
 import { Marked } from 'marked';
 import taxonomyData from '../../../data/taxonomy.json';
 
-// Secure Marked instance that neutralizes embedded raw HTML while rendering valid Markdown
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+export function isSafeMarkdownUrl(rawHref: unknown): boolean {
+  if (typeof rawHref !== 'string') return false;
+  // Strip ASCII control characters and whitespace before scheme inspection
+  const cleaned = rawHref.replace(/[\u0000-\u0020\u007f]+/g, '').trim();
+  if (!cleaned) return false;
+  if (cleaned.startsWith('/') || cleaned.startsWith('#') || cleaned.startsWith('?')) {
+    return !cleaned.startsWith('//');
+  }
+  try {
+    const parsed = new URL(cleaned, 'https://google-cloud-radar.com');
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' || parsed.protocol === 'mailto:';
+  } catch {
+    return false;
+  }
+}
+
+// Secure Marked instance that neutralizes embedded raw HTML and unsafe URL schemes
 const safeMarkdownParser = new Marked({
   gfm: true,
   breaks: false,
   renderer: {
     html(token: any) {
       const text = typeof token === 'string' ? token : (token?.text || '');
-      return text
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
+      return escapeHtmlAttr(text);
+    },
+    link(token: any) {
+      const label = this.parser?.parseInline ? this.parser.parseInline(token.tokens || []) : escapeHtmlAttr(String(token?.text || ''));
+      if (!isSafeMarkdownUrl(token?.href)) {
+        return label;
+      }
+      const safeHref = escapeHtmlAttr(String(token.href).trim());
+      const titleAttr = token?.title ? ` title="${escapeHtmlAttr(String(token.title))}"` : '';
+      return `<a href="${safeHref}"${titleAttr}>${label}</a>`;
+    },
+    image(token: any) {
+      const alt = escapeHtmlAttr(String(token?.text || ''));
+      if (!isSafeMarkdownUrl(token?.href)) {
+        return alt;
+      }
+      const safeSrc = escapeHtmlAttr(String(token.href).trim());
+      const titleAttr = token?.title ? ` title="${escapeHtmlAttr(String(token.title))}"` : '';
+      return `<img src="${safeSrc}" alt="${alt}"${titleAttr}>`;
     },
   },
 });
+
+export function renderSafeMarkdown(markdown: string): string {
+  return safeMarkdownParser.parse(markdown || '', { async: false }) as string;
+}
 
 export type ChangeStatus = 'canary' | 'released' | 'retracted' | 'deprecated';
 
