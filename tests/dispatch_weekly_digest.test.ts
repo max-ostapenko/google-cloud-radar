@@ -9,6 +9,7 @@ import {
   loadRecentChanges,
   buildWeeklyDispatchId,
   hasWeeklyDigestBeenSent,
+  loadSentWeeklyDispatchDocs,
 } from '../scripts/dispatch_weekly_digest.ts';
 import { buildLegacyEmailKey, sendResendEmail } from '../scripts/dispatch_email_alerts.ts';
 
@@ -272,5 +273,32 @@ describe('dispatch_weekly_digest', () => {
     );
     expect(html).not.toContain('<img src=x');
     expect(html).toContain('LOW IMPACT');
+  });
+
+  it('loadSentWeeklyDispatchDocs batches getAll() lookups and returns existing dispatch map (b01234aa)', async () => {
+    const getAllMock = vi.fn().mockImplementation(async (...refs: any[]) =>
+      refs.map((ref) =>
+        ref.id === 'weekly_2026_w50_abc'
+          ? { id: 'weekly_2026_w50_abc', exists: true, data: () => ({ recipient_email: 'dev@example.com' }) }
+          : { id: ref.id, exists: false, data: () => undefined }
+      )
+    );
+    const mockFirestore: any = {
+      collection: () => ({ doc: (id: string) => ({ id }) }),
+      getAll: getAllMock,
+    };
+
+    const empty = await loadSentWeeklyDispatchDocs(mockFirestore, []);
+    expect(empty.size).toBe(0);
+    expect(getAllMock).not.toHaveBeenCalled();
+
+    const loaded = await loadSentWeeklyDispatchDocs(mockFirestore, [
+      'weekly_2026_w50_abc',
+      'weekly_2026_w50_xyz',
+      'weekly_2026_w50_abc',
+    ]);
+    expect(getAllMock).toHaveBeenCalledTimes(1);
+    expect(loaded.size).toBe(1);
+    expect(loaded.get('weekly_2026_w50_abc')).toEqual({ recipient_email: 'dev@example.com' });
   });
 });
