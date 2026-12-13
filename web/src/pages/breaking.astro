@@ -1,19 +1,19 @@
 ---
-return Astro.redirect('/?impact=breaking');
+return Astro.redirect('/?impact=breaking&timeline=all');
 ---
 <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="robots" content="noindex, follow" />
-    <meta http-equiv="refresh" content="0;url=/?impact=breaking" />
+    <meta http-equiv="refresh" content="0;url=/?impact=breaking&timeline=all" />
     <link rel="canonical" href="https://google-cloud-radar.com/" />
     <title>Redirecting to Breaking Changes Feed...</title>
     <script is:inline>
-      window.location.replace('/?impact=breaking');
+      window.location.replace('/?impact=breaking&timeline=all');
     </script>
   </head>
   <body>
-    <p>Redirecting to <a href="/?impact=breaking">Breaking Changes Feed</a>...</p>
+    <p>Redirecting to <a href="/?impact=breaking&timeline=all">Breaking Changes Feed</a>...</p>
   </body>
 </html>

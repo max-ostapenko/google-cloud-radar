@@ -215,4 +215,34 @@ describe('Web CWV & cold-load Firebase performance invariants', () => {
     expect(doc.querySelector('[data-hero-api-link]')?.getAttribute('href')).toBe('https://example.com/v1beta1');
     expect(doc.querySelector('.breadcrumb-item.current code')?.textContent).toBe('aiplatform.v1beta1');
   });
+
+  it('defers AlertsModal auth init, masks chrome with data-nosnippet, fixes /breaking redirect, and adds peer links on change pages (e8213ad1 / 89099fc8 / 0de78069 / 4bb71971 / 8ab25a5d)', () => {
+    const alertsSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/components/AlertsModal.astro'),
+      'utf-8'
+    );
+    expect(alertsSource).toContain('requestAnimationFrame(() => {');
+    expect(alertsSource).toContain('ensureFirebaseAuth();');
+
+    const baseLayoutSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/layouts/BaseLayout.astro'),
+      'utf-8'
+    );
+    expect(baseLayoutSource).toContain('data-nosnippet');
+    expect(baseLayoutSource).not.toMatch(/<main[^>]*>[\s\S]*<Footer\s*\/>[\s\S]*<\/main>/);
+
+    const breakingSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/pages/breaking.astro'),
+      'utf-8'
+    );
+    expect(breakingSource).toContain('/?impact=breaking&timeline=all');
+
+    const slugSource = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../web/src/pages/changes/[slug].astro'),
+      'utf-8'
+    );
+    expect(slugSource).toContain('related-updates-section');
+    expect(slugSource).toContain('class="tag-chip"');
+    expect(slugSource).toContain('<a href={`/?q=${encodeURIComponent(tag)}&timeline=all`} class="tag-chip">');
+  });
 });

@@ -263,7 +263,11 @@ const sortedServices = [...services].sort((a, b) => {
         backdrop.style.display = 'flex';
         backdrop.setAttribute('aria-hidden', 'false');
       }
-      ensureFirebaseAuth();
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          ensureFirebaseAuth();
+        }, 0);
+      });
     }
 
     function closeModal() {
