@@ -164,11 +164,12 @@ export async function loadIndex(
 
 export async function loadDocuments(
   indexDocument: DocumentInfo,
-  whitelistCheck = true
+  whitelistCheck = true,
+  concurrency = 10
 ): Promise<DocumentInfo[]> {
   console.log('LOADING service documents ...');
-  const serviceDocuments: DocumentInfo[] = [];
   const items = indexDocument.json?.items || [];
+  const candidates: Array<{ filename: string; discoveryRestUrl: string }> = [];
 
   for (const item of items) {
     const name: string = item.name;
@@ -190,32 +191,49 @@ export async function loadDocuments(
       continue;
     }
 
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 10000);
-      const res = await fetch(discoveryRestUrl, { signal: controller.signal });
-      clearTimeout(timeout);
+    candidates.push({ filename, discoveryRestUrl });
+  }
 
-      if (!res.ok) {
-        console.error(`HTTP status ${res.status} when loading ${filename} from ${discoveryRestUrl}`);
-        continue;
+  if (candidates.length === 0) {
+    return [];
+  }
+
+  const results: Array<DocumentInfo | null> = new Array(candidates.length).fill(null);
+  let nextIdx = 0;
+  const workerCount = Math.max(1, Math.min(concurrency, candidates.length));
+
+  async function worker(): Promise<void> {
+    while (true) {
+      const idx = nextIdx++;
+      if (idx >= candidates.length) return;
+      const { filename, discoveryRestUrl } = candidates[idx];
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        const res = await fetch(discoveryRestUrl, { signal: controller.signal });
+        clearTimeout(timeout);
+
+        if (!res.ok) {
+          console.error(`HTTP status ${res.status} when loading ${filename} from ${discoveryRestUrl}`);
+          continue;
+        }
+
+        const text = await res.text();
+        const doc = new DocumentInfo(text, filename);
+        if (doc.revision === null) {
+          console.error(`Malformed document for ${filename} from ${discoveryRestUrl}`);
+          continue;
+        }
+
+        results[idx] = doc;
+      } catch (err: any) {
+        console.error(`Failed to load ${filename} from ${discoveryRestUrl}:`, err.message);
       }
-
-      const text = await res.text();
-      const doc = new DocumentInfo(text, filename);
-      if (doc.revision === null) {
-        console.error(`Malformed document for ${filename} from ${discoveryRestUrl}`);
-        continue;
-      }
-
-      serviceDocuments.push(doc);
-    } catch (err: any) {
-      console.error(`Failed to load ${filename} from ${discoveryRestUrl}:`, err.message);
-      continue;
     }
   }
 
-  return serviceDocuments;
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  return results.filter((doc): doc is DocumentInfo => doc !== null);
 }
 
 export function deleteUnusedFiles(

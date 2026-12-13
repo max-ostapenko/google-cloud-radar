@@ -558,7 +558,9 @@ export async function runCorrelation(options: {
     ? fs.readdirSync(changesDir).filter((f) => f.endsWith('.json'))
     : [];
 
-  const matchedResults: any[] = [];
+  // First pass: parse canary change files and collect unique feed URLs to pre-fetch concurrently (dfa3a32e)
+  const canaryCandidates: Array<{ file: string; filePath: string; doc: any; feedUrls: string[] }> = [];
+  const uniqueFeedUrls = new Set<string>();
 
   for (const file of changeFiles) {
     const filePath = path.join(changesDir, file);
@@ -570,40 +572,79 @@ export async function runCorrelation(options: {
       const feedUrls = getReleaseFeedUrls(apiName);
       if (feedUrls.length === 0) continue;
 
-      for (const feedUrl of feedUrls) {
-        const releaseEntries = await fetchFeedEntries(feedUrl, archive);
-        const match = matchChangeAgainstReleases(doc, releaseEntries);
-        if (match) {
-          const detectedDate = String(
-            doc.first_detected ||
-              doc.date ||
-              doc.first_detected_at ||
-              (doc.id && /^\d{4}-\d{2}-\d{2}/.test(String(doc.id)) ? String(doc.id).slice(0, 10) : '')
-          ).slice(0, 10);
-          const leadTime = calculateLeadTime(detectedDate, match.date);
-          matchedResults.push({
-            slug: doc.id || doc.slug || file.replace('.json', ''),
-            filePath,
-            releaseInfo: match,
-            leadTimeDays: leadTime,
-          });
-
-          if (!options.dryRun) {
-            updateJsonFile(filePath, match, leadTime);
-            if (firestore) {
-              await updateFirestoreRelease(
-                firestore,
-                doc.id || doc.slug,
-                match,
-                leadTime
-              );
-            }
-          }
-          break;
-        }
-      }
+      canaryCandidates.push({ file, filePath, doc, feedUrls });
+      for (const u of feedUrls) uniqueFeedUrls.add(u);
     } catch (err: any) {
       console.error(`Error processing ${file}: ${err.message}`);
+    }
+  }
+
+  // Pre-fetch all unique release feeds concurrently (bounded pool = 8)
+  if (uniqueFeedUrls.size > 0) {
+    const urlsToFetch = Array.from(uniqueFeedUrls);
+    let feedIdx = 0;
+    const workerCount = Math.min(8, urlsToFetch.length);
+    await Promise.all(
+      Array.from({ length: workerCount }, async () => {
+        while (true) {
+          const i = feedIdx++;
+          if (i >= urlsToFetch.length) return;
+          await fetchFeedEntries(urlsToFetch[i], archive);
+        }
+      })
+    );
+  }
+
+  const matchedResults: any[] = [];
+  const firestoreUpdates: Array<{ slug: string; releaseInfo: any; leadTimeDays: number }> = [];
+
+  for (const { filePath, doc, feedUrls } of canaryCandidates) {
+    for (const feedUrl of feedUrls) {
+      const releaseEntries = await fetchFeedEntries(feedUrl, archive);
+      const match = matchChangeAgainstReleases(doc, releaseEntries);
+      if (match) {
+        const detectedDate = String(
+          doc.first_detected ||
+            doc.date ||
+            doc.first_detected_at ||
+            (doc.id && /^\d{4}-\d{2}-\d{2}/.test(String(doc.id)) ? String(doc.id).slice(0, 10) : '')
+        ).slice(0, 10);
+        const leadTime = calculateLeadTime(detectedDate, match.date);
+        const slug = doc.id || doc.slug || path.basename(filePath, '.json');
+        matchedResults.push({
+          slug,
+          filePath,
+          releaseInfo: match,
+          leadTimeDays: leadTime,
+        });
+
+        if (!options.dryRun) {
+          updateJsonFile(filePath, match, leadTime);
+          if (firestore) {
+            firestoreUpdates.push({ slug, releaseInfo: match, leadTimeDays: leadTime });
+          }
+        }
+        break;
+      }
+    }
+  }
+
+  // Commit matched Firestore updates in batches of up to 400 (dfa3a32e)
+  if (!options.dryRun && firestore && firestoreUpdates.length > 0) {
+    const nowIso = new Date().toISOString();
+    for (let i = 0; i < firestoreUpdates.length; i += 400) {
+      const batch = firestore.batch();
+      for (const item of firestoreUpdates.slice(i, i + 400)) {
+        const relDate = `${item.releaseInfo.date.slice(0, 10)}T00:00:00.000Z`;
+        batch.update(firestore.collection('changes').doc(item.slug), {
+          status: 'released',
+          lead_time_days: item.leadTimeDays,
+          official_release_date: relDate,
+          official_release_notes_url: item.releaseInfo.url || '',
+          last_updated_at: nowIso,
+        });
+      }
+      await batch.commit();
     }
   }
 
