@@ -150,6 +150,10 @@ describe('Feed ISO Timestamps and Published Timestamp Helper', () => {
     expect(deduplicated).toHaveLength(1);
     expect(deduplicated[0].generated_at).toBe('2026-11-20T22:11:41.921Z');
     expect(getPublishedTimestamp(deduplicated[0]).toISOString()).toBe('2026-11-20T22:11:41.921Z');
+    // GA v1 must not inherit breaking/impact from v1beta1 sibling (85e007fb)
+    expect(deduplicated[0].breaking).toBe(false);
+    expect(deduplicated[0].impact).toBe('medium');
+    expect(deduplicated[0].status).toBe('canary');
   });
 
   it('renderSafeMarkdown strips unsafe link and image schemes while preserving valid URLs', () => {

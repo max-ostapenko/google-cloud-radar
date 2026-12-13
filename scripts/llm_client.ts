@@ -150,6 +150,34 @@ export async function callWithRetry<T>(
   throw lastError;
 }
 
+const MAX_PROMPT_EXTRACTED_METHODS = 50;
+
+export function buildPromptDiffPayload(diff: Record<string, any>): Record<string, any> {
+  const { target_paths: _omitTargetPaths, _stats, extracted_methods, ...rest } = diff || {};
+  const payload: Record<string, any> = { ...rest };
+
+  if (Array.isArray(extracted_methods)) {
+    if (extracted_methods.length > MAX_PROMPT_EXTRACTED_METHODS) {
+      payload.extracted_methods = extracted_methods.slice(0, MAX_PROMPT_EXTRACTED_METHODS);
+      payload.extracted_methods_truncated_count =
+        extracted_methods.length - MAX_PROMPT_EXTRACTED_METHODS;
+    } else {
+      payload.extracted_methods = extracted_methods;
+    }
+  }
+
+  if (_stats && typeof _stats === 'object') {
+    payload._stats = {
+      added_count: _stats.added_count ?? 0,
+      removed_count: _stats.removed_count ?? 0,
+      modified_count: _stats.modified_count ?? 0,
+      description_only_modified: _stats.description_only_modified ?? 0,
+    };
+  }
+
+  return payload;
+}
+
 export async function analyzeApiDiff(
   diff: Record<string, any>,
   existingTodayContent?: string | null,
@@ -178,7 +206,7 @@ export async function analyzeApiDiff(
 
   const systemPrompt = loadSystemPrompt();
 
-  const userPayload: Record<string, any> = { diff };
+  const userPayload: Record<string, any> = { diff: buildPromptDiffPayload(diff) };
   if (existingTodayContent) {
     userPayload.existing_today_content = existingTodayContent;
   }
