@@ -63,9 +63,84 @@ export function wrapText(text: string, maxChars: number, maxLines: number): stri
 const SANS_FONT = "DejaVu Sans, Liberation Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
 const MONO_FONT = "DejaVu Sans Mono, Liberation Mono, 'Roboto Mono', monospace";
 
-export const GET: APIRoute = async ({ props }) => {
-  const entry = props.entry as FeedEntry;
+const STATIC_BACKGROUND_SVG = `
+<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#131314" />
+      <stop offset="50%" stop-color="#1b1c1d" />
+      <stop offset="100%" stop-color="#0f1011" />
+    </linearGradient>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#2d2f31" />
+    </pattern>
+  </defs>
 
+  <!-- Dark Canvas -->
+  <rect width="1200" height="630" fill="url(#bgGrad)" />
+  <rect width="1200" height="630" fill="url(#dotGrid)" />
+
+  <!-- Outer Border Frame -->
+  <rect x="20" y="20" width="1160" height="590" rx="20" fill="none" stroke="#2d2f31" stroke-width="2" />
+
+  <!-- Brand Top Bar -->
+  <g transform="translate(60, 60)">
+    <circle cx="0" cy="12" r="6" fill="#4285f4" />
+    <circle cx="16" cy="12" r="6" fill="#ea4335" />
+    <circle cx="32" cy="12" r="6" fill="#fbbc04" />
+    <circle cx="48" cy="12" r="6" fill="#34a853" />
+
+    <text x="70" y="18" font-family="${SANS_FONT}" font-size="20" font-weight="700" fill="#ffffff" letter-spacing="-0.3">
+      Google Cloud Radar
+    </text>
+    <text x="290" y="18" font-family="${SANS_FONT}" font-size="14" font-weight="600" fill="#80868b" letter-spacing="0.5">
+      // PRE-RELEASE INTELLIGENCE
+    </text>
+  </g>
+
+  <!-- Footer Branding -->
+  <g transform="translate(60, 575)">
+    <line x1="0" y1="-20" x2="1080" y2="-20" stroke="#2d2f31" stroke-width="1" />
+    <text x="0" y="0" font-family="${SANS_FONT}" font-size="14" fill="#80868b">
+      Sourced from Google API Discovery Service • <tspan fill="#8ab4f8" font-weight="600">Google Cloud Radar</tspan>
+    </text>
+    <text x="1080" y="0" text-anchor="end" font-family="${MONO_FONT}" font-size="14" font-weight="600" fill="#8ab4f8">
+      https://google-cloud-radar.com
+    </text>
+  </g>
+</svg>
+`.trim();
+
+export interface CachedBackground {
+  data: Buffer;
+  raw: {
+    width: number;
+    height: number;
+    channels: 4;
+  };
+}
+
+let staticBackgroundPromise: Promise<CachedBackground> | null = null;
+
+export function getStaticBackgroundRaw(): Promise<CachedBackground> {
+  if (!staticBackgroundPromise) {
+    staticBackgroundPromise = sharp(Buffer.from(STATIC_BACKGROUND_SVG))
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+      .then(({ data, info }) => ({
+        data,
+        raw: {
+          width: info.width,
+          height: info.height,
+          channels: 4,
+        },
+      }));
+  }
+  return staticBackgroundPromise;
+}
+
+export function buildDynamicOverlaySvg(entry: FeedEntry): string {
   const rawTitle = stripMarkdownToPlainText(entry.title || `${entry.service} Update`);
   const rawService = entry.service || 'Google Cloud';
   const rawSummary = stripMarkdownToPlainText(entry.summary || '');
@@ -74,7 +149,7 @@ export const GET: APIRoute = async ({ props }) => {
   const isBreaking = entry.breaking;
   const isReleased = entry.status === 'released';
   const leadTime =
-    entry.lead_time_days !== undefined && entry.lead_time_days !== null
+    entry.lead_time_days !== undefined && entry.lead_time_days !== null && entry.lead_time_days > 0
       ? `(${entry.lead_time_days}d Lead Time)`
       : '';
 
@@ -115,41 +190,8 @@ export const GET: APIRoute = async ({ props }) => {
     )
     .join('');
 
-  const svg = `
+  return `
 <svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#131314" />
-      <stop offset="50%" stop-color="#1b1c1d" />
-      <stop offset="100%" stop-color="#0f1011" />
-    </linearGradient>
-    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1.2" fill="#2d2f31" />
-    </pattern>
-  </defs>
-
-  <!-- Dark Canvas -->
-  <rect width="1200" height="630" fill="url(#bgGrad)" />
-  <rect width="1200" height="630" fill="url(#dotGrid)" />
-
-  <!-- Outer Border Frame -->
-  <rect x="20" y="20" width="1160" height="590" rx="20" fill="none" stroke="#2d2f31" stroke-width="2" />
-
-  <!-- Brand Top Bar -->
-  <g transform="translate(60, 60)">
-    <circle cx="0" cy="12" r="6" fill="#4285f4" />
-    <circle cx="16" cy="12" r="6" fill="#ea4335" />
-    <circle cx="32" cy="12" r="6" fill="#fbbc04" />
-    <circle cx="48" cy="12" r="6" fill="#34a853" />
-
-    <text x="70" y="18" font-family="${SANS_FONT}" font-size="20" font-weight="700" fill="#ffffff" letter-spacing="-0.3">
-      Google Cloud Radar
-    </text>
-    <text x="290" y="18" font-family="${SANS_FONT}" font-size="14" font-weight="600" fill="#80868b" letter-spacing="0.5">
-      // PRE-RELEASE INTELLIGENCE
-    </text>
-  </g>
-
   <!-- Badges Row -->
   <g transform="translate(60, 125)">
     <rect x="0" y="0" width="${serviceWidth}" height="32" rx="16" fill="rgba(66, 133, 244, 0.15)" stroke="#8ab4f8" stroke-width="1.5" />
@@ -192,21 +234,18 @@ export const GET: APIRoute = async ({ props }) => {
 
   <!-- Method Chips Row -->
   ${methodChips}
-
-  <!-- Footer Branding -->
-  <g transform="translate(60, 575)">
-    <line x1="0" y1="-20" x2="1080" y2="-20" stroke="#2d2f31" stroke-width="1" />
-    <text x="0" y="0" font-family="${SANS_FONT}" font-size="14" fill="#80868b">
-      Sourced from Google API Discovery Service • <tspan fill="#8ab4f8" font-weight="600">Google Cloud Radar</tspan>
-    </text>
-    <text x="1080" y="0" text-anchor="end" font-family="${MONO_FONT}" font-size="14" font-weight="600" fill="#8ab4f8">
-      https://google-cloud-radar.com
-    </text>
-  </g>
 </svg>
   `.trim();
+}
 
-  const pngBuffer = await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer();
+export const GET: APIRoute = async ({ props }) => {
+  const entry = props.entry as FeedEntry;
+  const overlaySvg = buildDynamicOverlaySvg(entry);
+  const bg = await getStaticBackgroundRaw();
+  const pngBuffer = await sharp(bg.data, { raw: bg.raw })
+    .composite([{ input: Buffer.from(overlaySvg), top: 0, left: 0 }])
+    .png({ compressionLevel: 6, adaptiveFiltering: false })
+    .toBuffer();
 
   return new Response(new Uint8Array(pngBuffer), {
     headers: {
