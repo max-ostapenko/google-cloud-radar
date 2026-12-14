@@ -1,0 +1,45 @@
+{
+  "id": "2026-12-14-analyticsadmin-v1alpha",
+  "date": "2026-12-14",
+  "api": "analyticsadmin.v1alpha",
+  "service": "Google Analytics Admin API",
+  "title": "Filter for Empty Values in Audiences & Expanded Data Sets",
+  "summary": "The Google Analytics Admin API now allows you to filter for empty dimension values when defining Audiences and Expanded Data Sets, providing more precise data segmentation capabilities.",
+  "details": "You can now leverage the new `emptyFilter` property within `GoogleAnalyticsAdminV1alphaAudienceDimensionOrMetricFilter` and `GoogleAnalyticsAdminV1alphaExpandedDataSetFilter`. This additive feature enables matching dimension values that are either an empty string (`\"\"`) or explicitly `(not set)`, giving you finer control over your audience definitions and expanded data set configurations.",
+  "impact": "medium",
+  "breaking": false,
+  "interesting_score": 7,
+  "tags": [
+    "analytics",
+    "audiences",
+    "data-sets",
+    "filtering"
+  ],
+  "extracted_methods": [
+    "accounts.searchChangeHistoryEvents",
+    "properties.audiences.create",
+    "properties.audiences.get",
+    "properties.audiences.list",
+    "properties.audiences.patch",
+    "properties.expandedDataSets.create",
+    "properties.expandedDataSets.get",
+    "properties.expandedDataSets.list",
+    "properties.expandedDataSets.patch"
+  ],
+  "target_paths": [
+    "schemas.GoogleAnalyticsAdminV1alphaAudienceDimensionOrMetricFilter.properties.emptyFilter.$ref",
+    "schemas.GoogleAnalyticsAdminV1alphaAudienceDimensionOrMetricFilter.properties.emptyFilter.description",
+    "schemas.GoogleAnalyticsAdminV1alphaAudienceDimensionOrMetricFilterEmptyFilter.description",
+    "schemas.GoogleAnalyticsAdminV1alphaAudienceDimensionOrMetricFilterEmptyFilter.id",
+    "schemas.GoogleAnalyticsAdminV1alphaAudienceDimensionOrMetricFilterEmptyFilter.type",
+    "schemas.GoogleAnalyticsAdminV1alphaExpandedDataSetFilter.properties.emptyFilter.$ref",
+    "schemas.GoogleAnalyticsAdminV1alphaExpandedDataSetFilter.properties.emptyFilter.description",
+    "schemas.GoogleAnalyticsAdminV1alphaExpandedDataSetFilterEmptyFilter.description",
+    "schemas.GoogleAnalyticsAdminV1alphaExpandedDataSetFilterEmptyFilter.id",
+    "schemas.GoogleAnalyticsAdminV1alphaExpandedDataSetFilterEmptyFilter.type"
+  ],
+  "diff_signature": "e1b36b39695e1f5e78244b3d",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-14T22:07:08.486Z"
+}
