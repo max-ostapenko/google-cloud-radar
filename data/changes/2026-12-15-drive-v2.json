@@ -1,0 +1,39 @@
+{
+  "id": "2026-12-15-drive-v2",
+  "date": "2026-12-15",
+  "api": "drive.v2",
+  "service": "Google Drive API",
+  "title": "Drive v2: External Shortcut URLs now exposed",
+  "summary": "The Drive v2 API now exposes the `targetUrl` for external shortcuts within the `File` resource's `shortcutDetails`. This read-only field provides direct access to the URL for `application/vnd.google-apps.external-shortcut` files.",
+  "details": "A new `targetUrl` property has been added to the `File.shortcutDetails` schema. This `string` type field is `Output only` and will be populated with the URL that an external shortcut points to. It's specifically for files with the MIME type `application/vnd.google-apps.external-shortcut` and will not be set if `targetId` is present. Developers can now programmatically retrieve the destination URL of these external shortcuts.",
+  "impact": "medium",
+  "breaking": false,
+  "interesting_score": 6,
+  "tags": [
+    "files",
+    "shortcuts",
+    "metadata"
+  ],
+  "extracted_methods": [
+    "changes.get",
+    "changes.list",
+    "files.copy",
+    "files.get",
+    "files.insert",
+    "files.list",
+    "files.patch",
+    "files.touch",
+    "files.trash",
+    "files.untrash",
+    "files.update"
+  ],
+  "target_paths": [
+    "schemas.File.properties.shortcutDetails.properties.targetUrl.description",
+    "schemas.File.properties.shortcutDetails.properties.targetUrl.readOnly",
+    "schemas.File.properties.shortcutDetails.properties.targetUrl.type"
+  ],
+  "diff_signature": "f01a17626a8efd5cdeb890b8",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-15T19:00:29.336Z"
+}

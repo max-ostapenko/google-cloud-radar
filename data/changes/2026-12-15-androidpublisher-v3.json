@@ -1,0 +1,28 @@
+{
+  "id": "2026-12-15-androidpublisher-v3",
+  "date": "2026-12-15",
+  "api": "androidpublisher.v3",
+  "service": "Android Publisher",
+  "title": "New Release Lifecycle State: QUEUED",
+  "summary": "The Google Play Developer API now includes a new `RELEASE_LIFECYCLE_STATE_QUEUED` enum value for `ReleaseSummary.releaseLifecycleState`. This allows developers to track releases that are awaiting review after a previous release has completed its review process.",
+  "details": "A new enum value, `RELEASE_LIFECYCLE_STATE_QUEUED`, has been added to the `releaseLifecycleState` property within the `ReleaseSummary` schema. This state indicates that a release is queued to be sent for review once another release currently under review receives a decision. This provides more granular insight into the status of your app releases, especially when managing multiple concurrent releases or staged rollouts.",
+  "impact": "low",
+  "breaking": false,
+  "interesting_score": 5,
+  "tags": [
+    "release management",
+    "enums",
+    "status"
+  ],
+  "extracted_methods": [
+    "applications.tracks.releases.list"
+  ],
+  "target_paths": [
+    "schemas.ReleaseSummary.properties.releaseLifecycleState.enumDescriptions[7]",
+    "schemas.ReleaseSummary.properties.releaseLifecycleState.enum[7]"
+  ],
+  "diff_signature": "6b36eb3fef88ee860c99d96b",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-15T19:00:29.323Z"
+}

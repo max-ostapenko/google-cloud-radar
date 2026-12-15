@@ -1,0 +1,33 @@
+{
+  "id": "2026-12-15-drive-v3",
+  "date": "2026-12-15",
+  "api": "drive.v3",
+  "service": "Google Drive API",
+  "title": "External Shortcuts now expose target URLs",
+  "summary": "The Google Drive API now exposes the `targetUrl` for external shortcuts within the `File` resource's `shortcutDetails`. This allows developers to programmatically retrieve the URL an external shortcut points to.",
+  "details": "The `File` resource's `shortcutDetails` now includes a new output-only string property, `targetUrl`. This field is populated for shortcuts with the MIME type `application/vnd.google-apps.external-shortcut` and provides the URL that the shortcut points to. This enhances the ability to manage and understand external shortcuts stored in Drive.",
+  "impact": "medium",
+  "breaking": false,
+  "interesting_score": 7,
+  "tags": [
+    "Drive",
+    "Files",
+    "Shortcuts"
+  ],
+  "extracted_methods": [
+    "changes.list",
+    "files.copy",
+    "files.create",
+    "files.get",
+    "files.list",
+    "files.update"
+  ],
+  "target_paths": [
+    "schemas.File.properties.shortcutDetails.properties.targetUrl.description",
+    "schemas.File.properties.shortcutDetails.properties.targetUrl.type"
+  ],
+  "diff_signature": "c18a36b378bad841fa0e9cdc",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-15T19:00:29.349Z"
+}

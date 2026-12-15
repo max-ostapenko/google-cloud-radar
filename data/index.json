@@ -1,5 +1,99 @@
 [
   {
+    "id": "2026-12-15-drive-v3",
+    "date": "2026-12-15",
+    "api": "drive.v3",
+    "service": "Google Drive API",
+    "title": "External Shortcuts now expose target URLs",
+    "summary": "The Google Drive API now exposes the `targetUrl` for external shortcuts within the `File` resource's `shortcutDetails`. This allows developers to programmatically retrieve the URL an external shortcut points to.",
+    "impact": "medium",
+    "breaking": false,
+    "interesting_score": 7,
+    "tags": [
+      "Drive",
+      "Files",
+      "Shortcuts"
+    ],
+    "extracted_methods": [
+      "changes.list",
+      "files.copy",
+      "files.create",
+      "files.get",
+      "files.list",
+      "files.update"
+    ],
+    "target_paths": [
+      "schemas.File.properties.shortcutDetails.properties.targetUrl.description",
+      "schemas.File.properties.shortcutDetails.properties.targetUrl.type"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-15T19:00:29.349Z"
+  },
+  {
+    "id": "2026-12-15-drive-v2",
+    "date": "2026-12-15",
+    "api": "drive.v2",
+    "service": "Google Drive API",
+    "title": "Drive v2: External Shortcut URLs now exposed",
+    "summary": "The Drive v2 API now exposes the `targetUrl` for external shortcuts within the `File` resource's `shortcutDetails`. This read-only field provides direct access to the URL for `application/vnd.google-apps.external-shortcut` files.",
+    "impact": "medium",
+    "breaking": false,
+    "interesting_score": 6,
+    "tags": [
+      "files",
+      "shortcuts",
+      "metadata"
+    ],
+    "extracted_methods": [
+      "changes.get",
+      "changes.list",
+      "files.copy",
+      "files.get",
+      "files.insert",
+      "files.list",
+      "files.patch",
+      "files.touch",
+      "files.trash",
+      "files.untrash",
+      "files.update"
+    ],
+    "target_paths": [
+      "schemas.File.properties.shortcutDetails.properties.targetUrl.description",
+      "schemas.File.properties.shortcutDetails.properties.targetUrl.readOnly",
+      "schemas.File.properties.shortcutDetails.properties.targetUrl.type"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-15T19:00:29.336Z"
+  },
+  {
+    "id": "2026-12-15-androidpublisher-v3",
+    "date": "2026-12-15",
+    "api": "androidpublisher.v3",
+    "service": "Android Publisher",
+    "title": "New Release Lifecycle State: QUEUED",
+    "summary": "The Google Play Developer API now includes a new `RELEASE_LIFECYCLE_STATE_QUEUED` enum value for `ReleaseSummary.releaseLifecycleState`. This allows developers to track releases that are awaiting review after a previous release has completed its review process.",
+    "impact": "low",
+    "breaking": false,
+    "interesting_score": 5,
+    "tags": [
+      "release management",
+      "enums",
+      "status"
+    ],
+    "extracted_methods": [
+      "applications.tracks.releases.list"
+    ],
+    "target_paths": [
+      "schemas.ReleaseSummary.properties.releaseLifecycleState.enumDescriptions[7]",
+      "schemas.ReleaseSummary.properties.releaseLifecycleState.enum[7]"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-15T19:00:29.323Z"
+  },
+  {
     "id": "2026-12-14-analyticsadmin-v1alpha",
     "date": "2026-12-14",
     "api": "analyticsadmin.v1alpha",
