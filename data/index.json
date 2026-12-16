@@ -34,6 +34,32 @@
     "generated_at": "2026-12-16T09:09:06.731Z"
   },
   {
+    "id": "2026-12-16-androidpublisher-v3",
+    "date": "2026-12-16",
+    "api": "androidpublisher.v3",
+    "service": "Android Publisher",
+    "title": "New App Catalog Method & US Release Date",
+    "summary": "The Android Publisher API now includes a new method, `appstorecatalog.recentappviews.get`, and the `CatalogAppView` schema has been enhanced with a `firstReleaseDateInTheUnitedStates` property.",
+    "impact": "medium",
+    "breaking": false,
+    "interesting_score": 7,
+    "tags": [
+      "Android Publisher",
+      "App Catalog",
+      "New Feature"
+    ],
+    "extracted_methods": [
+      "appstorecatalog.recentappviews.get"
+    ],
+    "target_paths": [
+      "schemas.CatalogAppView.properties.firstReleaseDateInTheUnitedStates.$ref",
+      "schemas.CatalogAppView.properties.firstReleaseDateInTheUnitedStates.description"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-16T19:49:51.005Z"
+  },
+  {
     "id": "2026-12-15-drive-v3",
     "date": "2026-12-15",
     "api": "drive.v3",
