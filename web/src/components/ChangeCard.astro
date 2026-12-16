@@ -306,6 +306,9 @@ const allBreakingReasons = siblings
     padding: 1px 6px;
     border-radius: 4px;
     border: 1px solid var(--border-subtle);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .card-version-pills {
@@ -420,6 +423,9 @@ const allBreakingReasons = siblings
     font-weight: 600;
     color: var(--text-primary);
     text-decoration: none;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .card-version-title:hover {
@@ -455,6 +461,9 @@ const allBreakingReasons = siblings
     font-weight: 600;
     line-height: 1.4;
     margin-bottom: 8px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .title-link {
@@ -499,6 +508,8 @@ const allBreakingReasons = siblings
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
+    min-width: 0;
+    width: 100%;
   }
 
   .method-chip {
@@ -513,6 +524,9 @@ const allBreakingReasons = siblings
     cursor: pointer;
     font-family: inherit;
     transition: all 0.15s ease;
+    max-width: 100%;
+    min-width: 0;
+    text-align: left;
   }
 
   .method-chip:hover {
@@ -543,6 +557,9 @@ const allBreakingReasons = siblings
   .method-name {
     font-family: var(--font-mono);
     color: var(--text-primary);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .card-footer-row {

@@ -269,6 +269,8 @@ const schemaData = {
       var params = new URLSearchParams(window.location.search);
       var timeline = params.get('timeline');
       var impact = params.get('impact') || params.get('filter');
+      var q = params.get('q');
+      if (!timeline && q && q.trim()) timeline = 'all';
       if (!timeline && !impact) return;
 
       var cards = document.querySelectorAll('#cards-container .change-card');
@@ -433,6 +435,8 @@ const schemaData = {
       if (customDateFrom && f) customDateFrom.value = f;
       if (customDateTo && t) customDateTo.value = t;
     }
+  } else if (paramQ && paramQ.trim()) {
+    activeTimeline = 'all';
   }
 
   if (paramImpact && ['all', 'high-impact', 'breaking'].includes(paramImpact)) {

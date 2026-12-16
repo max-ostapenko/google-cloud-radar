@@ -133,7 +133,9 @@ const schemaData = {
     <div class="service-hero">
       <div class="service-hero-top">
         <div class="service-title-group">
-          <span class="category-badge">{serviceInfo.category}</span>
+          {(serviceInfo.category || serviceInfo.ecosystem) && (
+            <span class="category-badge">{serviceInfo.category || serviceInfo.ecosystem}</span>
+          )}
           <h1 class="service-title">{serviceInfo.service}</h1>
           <p class="service-desc">
             Discovery API monitoring and real-time diff analysis for <strong>{serviceInfo.service}</strong>.
@@ -158,7 +160,7 @@ const schemaData = {
             </a>
           )}
 
-          <a href={`/services/${serviceInfo.slug}/feed.json`} class="service-json-btn" target="_blank" title={`View ${serviceInfo.service} JSON API`}>
+          <a href={`/services/${serviceInfo.slug}/feed.json`} class="service-json-btn" target="_blank" title={`View ${serviceInfo.service} JSON Feed`}>
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
               <polyline points="14 2 14 8 20 8"></polyline>
@@ -166,6 +168,18 @@ const schemaData = {
               <line x1="16" y1="17" x2="8" y2="17"></line>
             </svg>
             <span>JSON Feed</span>
+          </a>
+
+          <a href={`/services/${serviceInfo.slug}/rss.xml`} class="service-rss-btn" target="_blank" title={`Subscribe to ${serviceInfo.service} RSS Feed`}>
+            <span>RSS</span>
+          </a>
+
+          <a href={`/services/${serviceInfo.slug}/atom.xml`} class="service-rss-btn" target="_blank" title={`Subscribe to ${serviceInfo.service} Atom Feed`}>
+            <span>Atom</span>
+          </a>
+
+          <a href={`/services/${serviceInfo.slug}/llms.txt`} class="service-json-btn" target="_blank" title={`View ${serviceInfo.service} llms.txt feed`}>
+            <span>llms.txt</span>
           </a>
         </div>
       </div>
@@ -218,8 +232,16 @@ const schemaData = {
 
     <!-- Timeline of Changes -->
     <div class="timeline-header">
-      <h2>Change History ({entries.length}{breakingCount > 0 ? ` · ${breakingCount} breaking` : ''})</h2>
-      <a href="/" class="back-home-link">← All Services</a>
+      <h2>Change History (<span id="service-visible-count">{entries.length}</span>{breakingCount > 0 ? ` · ${breakingCount} breaking` : ''})</h2>
+      <a href="/services" class="back-home-link">← All Services</a>
+    </div>
+
+    <div id="service-inline-search-banner" class="inline-search-banner" style="display: none;" role="status" aria-live="polite">
+      <span id="service-inline-search-text"></span>
+      <div class="inline-search-actions">
+        <button id="service-inline-search-clear" class="inline-search-clear-btn" type="button">Clear</button>
+        <a id="service-inline-search-all" class="inline-search-all-link" href="/">Search all services →</a>
+      </div>
     </div>
 
     <div class="service-timeline">
@@ -246,6 +268,56 @@ const schemaData = {
     </div>
   </div>
 </BaseLayout>
+
+<script>
+  const globalSearchInput = document.getElementById('global-search-input') as HTMLInputElement | null;
+  const serviceCards = Array.from(document.querySelectorAll<HTMLElement>('.service-timeline .change-card'));
+  const visibleCountEl = document.getElementById('service-visible-count');
+  const banner = document.getElementById('service-inline-search-banner');
+  const bannerText = document.getElementById('service-inline-search-text');
+  const bannerClearBtn = document.getElementById('service-inline-search-clear');
+  const bannerAllLink = document.getElementById('service-inline-search-all') as HTMLAnchorElement | null;
+
+  function applyServiceInlineSearch(rawQuery: string) {
+    const q = rawQuery.trim().toLowerCase();
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    let visibleCount = 0;
+
+    for (const card of serviceCards) {
+      const text = (card.getAttribute('data-text') || '').toLowerCase();
+      const matches = tokens.length === 0 || tokens.every((t) => text.includes(t));
+      card.style.display = matches ? '' : 'none';
+      if (matches) visibleCount++;
+    }
+
+    if (visibleCountEl) {
+      visibleCountEl.textContent = String(visibleCount);
+    }
+
+    if (banner && bannerText) {
+      if (tokens.length > 0) {
+        banner.style.display = 'flex';
+        bannerText.textContent = `Showing ${visibleCount} matching update${visibleCount === 1 ? '' : 's'} on this service page for "${rawQuery.trim()}"`;
+        if (bannerAllLink) {
+          bannerAllLink.href = `/?q=${encodeURIComponent(rawQuery.trim())}&timeline=all`;
+        }
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+  }
+
+  globalSearchInput?.addEventListener('input', () => {
+    applyServiceInlineSearch(globalSearchInput.value);
+  });
+
+  bannerClearBtn?.addEventListener('click', () => {
+    if (globalSearchInput) {
+      globalSearchInput.value = '';
+    }
+    applyServiceInlineSearch('');
+  });
+</script>
 
 <style>
   .service-hub-container {
@@ -512,5 +584,43 @@ const schemaData = {
     .apis-stat {
       grid-column: 1 / -1;
     }
+  }
+
+  .inline-search-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--google-blue-border);
+    background-color: var(--google-blue-subtle);
+    color: var(--google-blue-text);
+    font-size: 13px;
+  }
+
+  .inline-search-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .inline-search-clear-btn {
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .inline-search-all-link {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--google-blue-text);
   }
 </style>

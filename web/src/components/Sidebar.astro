@@ -916,7 +916,6 @@ const ecosystemList: EcosystemGroup[] = (taxonomyData.ecosystems || []).map((eco
 
   function initSidebarSearch() {
     const sidebarInput = document.getElementById('sidebar-search-input') as HTMLInputElement | null;
-    const globalInput = document.getElementById('global-search-input') as HTMLInputElement | null;
     if (!sidebarInput || sidebarInput.dataset.searchBound === 'true') return;
     sidebarInput.dataset.searchBound = 'true';
 
@@ -958,27 +957,8 @@ const ecosystemList: EcosystemGroup[] = (taxonomyData.ecosystems || []).map((eco
     }
 
     sidebarInput.addEventListener('input', () => {
-      const val = sidebarInput.value;
-      if (globalInput && globalInput.value !== val) {
-        globalInput.value = val;
-        globalInput.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-      filterSidebarList(val);
+      filterSidebarList(sidebarInput.value);
     });
-
-    if (globalInput) {
-      globalInput.addEventListener('input', () => {
-        if (sidebarInput.value !== globalInput.value) {
-          sidebarInput.value = globalInput.value;
-          filterSidebarList(sidebarInput.value);
-        }
-      });
-
-      if (globalInput.value) {
-        sidebarInput.value = globalInput.value;
-        filterSidebarList(globalInput.value);
-      }
-    }
 
     sidebarInput.addEventListener('keydown', (e: KeyboardEvent) => {
       if (e.key === 'Enter') {
