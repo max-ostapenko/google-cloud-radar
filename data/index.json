@@ -1,5 +1,39 @@
 [
   {
+    "id": "2026-12-16-dataform-v1beta1",
+    "date": "2026-12-16",
+    "api": "dataform.v1beta1",
+    "service": "Dataform",
+    "title": "Dataform Exposes Lineage Configuration Status",
+    "summary": "Dataform now provides a read-only `lineageEnabled` field within the `CodeCompilationConfig` schema, offering visibility into whether OpenLineage events are emitted for a workflow based on your `workflow_settings.yaml`.",
+    "impact": "low",
+    "breaking": false,
+    "interesting_score": 6,
+    "tags": [
+      "lineage",
+      "configuration",
+      "read-only"
+    ],
+    "extracted_methods": [
+      "projects.locations.repositories.compilationResults.create",
+      "projects.locations.repositories.compilationResults.createLongRunning",
+      "projects.locations.repositories.compilationResults.get",
+      "projects.locations.repositories.compilationResults.list",
+      "projects.locations.repositories.releaseConfigs.create",
+      "projects.locations.repositories.releaseConfigs.get",
+      "projects.locations.repositories.releaseConfigs.list",
+      "projects.locations.repositories.releaseConfigs.patch"
+    ],
+    "target_paths": [
+      "schemas.CodeCompilationConfig.properties.lineageEnabled.description",
+      "schemas.CodeCompilationConfig.properties.lineageEnabled.readOnly",
+      "schemas.CodeCompilationConfig.properties.lineageEnabled.type"
+    ],
+    "status": "canary",
+    "lead_time_days": null,
+    "generated_at": "2026-12-16T09:09:06.731Z"
+  },
+  {
     "id": "2026-12-15-drive-v3",
     "date": "2026-12-15",
     "api": "drive.v3",

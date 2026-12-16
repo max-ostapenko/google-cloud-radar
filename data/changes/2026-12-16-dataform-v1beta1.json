@@ -1,0 +1,36 @@
+{
+  "id": "2026-12-16-dataform-v1beta1",
+  "date": "2026-12-16",
+  "api": "dataform.v1beta1",
+  "service": "Dataform",
+  "title": "Dataform Exposes Lineage Configuration Status",
+  "summary": "Dataform now provides a read-only `lineageEnabled` field within the `CodeCompilationConfig` schema, offering visibility into whether OpenLineage events are emitted for a workflow based on your `workflow_settings.yaml`.",
+  "details": "The `CodeCompilationConfig` schema has been updated with a new read-only boolean property, `lineageEnabled`. This field indicates whether OpenLineage events are configured to be emitted for actions within the workflow. It directly reflects the `lineage.enabled` setting defined in your `workflow_settings.yaml` file, providing a clear status without requiring direct file inspection.",
+  "impact": "low",
+  "breaking": false,
+  "interesting_score": 6,
+  "tags": [
+    "lineage",
+    "configuration",
+    "read-only"
+  ],
+  "extracted_methods": [
+    "projects.locations.repositories.compilationResults.create",
+    "projects.locations.repositories.compilationResults.createLongRunning",
+    "projects.locations.repositories.compilationResults.get",
+    "projects.locations.repositories.compilationResults.list",
+    "projects.locations.repositories.releaseConfigs.create",
+    "projects.locations.repositories.releaseConfigs.get",
+    "projects.locations.repositories.releaseConfigs.list",
+    "projects.locations.repositories.releaseConfigs.patch"
+  ],
+  "target_paths": [
+    "schemas.CodeCompilationConfig.properties.lineageEnabled.description",
+    "schemas.CodeCompilationConfig.properties.lineageEnabled.readOnly",
+    "schemas.CodeCompilationConfig.properties.lineageEnabled.type"
+  ],
+  "diff_signature": "6ee4029c193152704c9ccd34",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-16T09:09:06.731Z"
+}
