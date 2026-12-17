@@ -1,0 +1,27 @@
+{
+  "id": "2026-12-17-looker-v1",
+  "date": "2026-12-17",
+  "api": "looker.v1",
+  "service": "Looker Core",
+  "title": "Looker Exports Now Support Cloud SQL Backups",
+  "summary": "The `ExportMetadata` schema in the Looker API now includes a `cloudSqlBackup` property. This enables GCP-native Cloud SQL backups to be used directly for Looker Core restores, streamlining the export and import process by bypassing traditional MySQL dump files.",
+  "details": "A new `cloudSqlBackup` property (type: string) has been added to the `ExportMetadata` schema. This property accepts a Cloud SQL backup resource name (e.g., `projects/{project}/backups/{backup}`). When this field is populated during an export, Looker Core can directly restore from the specified Cloud SQL backup, eliminating the need for logical MySQL dump files. This provides a more integrated and potentially faster restore path for Looker instances leveraging Cloud SQL.",
+  "impact": "medium",
+  "breaking": false,
+  "interesting_score": 7,
+  "tags": [
+    "export",
+    "cloudsql",
+    "backup",
+    "restore"
+  ],
+  "extracted_methods": [],
+  "target_paths": [
+    "schemas.ExportMetadata.properties.cloudSqlBackup.description",
+    "schemas.ExportMetadata.properties.cloudSqlBackup.type"
+  ],
+  "diff_signature": "128556349c97cc424c71c06a",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-17T01:20:29.660Z"
+}

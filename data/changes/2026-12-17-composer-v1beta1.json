@@ -1,0 +1,45 @@
+{
+  "id": "2026-12-17-composer-v1beta1",
+  "date": "2026-12-17",
+  "api": "composer.v1beta1",
+  "service": "Cloud Composer",
+  "title": "Composer 3: Custom Service Accounts for User Workloads",
+  "summary": "Cloud Composer 3 environments now support configuring custom Kubernetes Service Accounts for user workloads, such as those run by `KubernetesPodOperator`. This allows for more granular permission management for your custom pods.",
+  "details": "A new optional `userWorkloadsConfig` property has been added to the `EnvironmentConfig` schema. This configuration allows you to define a list of `UserWorkloadsServiceAccount` objects. Each `UserWorkloadsServiceAccount` requires a `googleServiceAccount` (email address of the Google Service Account) and a `kubernetesServiceAccount` (name of the Kubernetes Service Account). This feature is specifically for Composer 3 environments and enables enhanced security and isolation for user-defined Kubernetes pods by allowing them to run with dedicated service accounts, rather than the environment's default service account. There's a limit of 100 user workload service accounts per environment.",
+  "impact": "high",
+  "breaking": false,
+  "interesting_score": 8,
+  "tags": [
+    "Composer",
+    "Kubernetes",
+    "Security",
+    "Service Accounts"
+  ],
+  "extracted_methods": [
+    "projects.locations.environments.create",
+    "projects.locations.environments.get",
+    "projects.locations.environments.list",
+    "projects.locations.environments.patch"
+  ],
+  "target_paths": [
+    "schemas.EnvironmentConfig.properties.userWorkloadsConfig.$ref",
+    "schemas.EnvironmentConfig.properties.userWorkloadsConfig.description",
+    "schemas.UserWorkloadsConfig.description",
+    "schemas.UserWorkloadsConfig.id",
+    "schemas.UserWorkloadsConfig.properties.serviceAccounts.description",
+    "schemas.UserWorkloadsConfig.properties.serviceAccounts.items.$ref",
+    "schemas.UserWorkloadsConfig.properties.serviceAccounts.type",
+    "schemas.UserWorkloadsConfig.type",
+    "schemas.UserWorkloadsServiceAccount.description",
+    "schemas.UserWorkloadsServiceAccount.id",
+    "schemas.UserWorkloadsServiceAccount.properties.googleServiceAccount.description",
+    "schemas.UserWorkloadsServiceAccount.properties.googleServiceAccount.type",
+    "schemas.UserWorkloadsServiceAccount.properties.kubernetesServiceAccount.description",
+    "schemas.UserWorkloadsServiceAccount.properties.kubernetesServiceAccount.type",
+    "schemas.UserWorkloadsServiceAccount.type"
+  ],
+  "diff_signature": "9391a401c1dfe20272448550",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-17T01:20:29.633Z"
+}
