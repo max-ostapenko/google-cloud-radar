@@ -1,0 +1,49 @@
+{
+  "id": "2026-12-18-dataproc-v1",
+  "date": "2026-12-18",
+  "api": "dataproc.v1",
+  "service": "Cloud Dataproc",
+  "title": "Dataproc: Name Your Autoscaling Policies, Batches, and Workflows",
+  "summary": "Cloud Dataproc now allows you to specify custom names for your Autoscaling Policies, Batches, and Workflow Templates. The `name` field for these resources is no longer read-only, giving you more control over resource identification.",
+  "details": "The `readOnly` property has been removed from the `name` field within the `AutoscalingPolicy`, `Batch`, and `WorkflowTemplate` schemas. This change means that when creating these resources, you can now provide your own desired name, rather than relying solely on auto-generated identifiers. This enhances manageability and integration with your existing naming conventions.",
+  "impact": "medium",
+  "breaking": false,
+  "interesting_score": 7,
+  "tags": [
+    "features",
+    "naming",
+    "resource management"
+  ],
+  "extracted_methods": [
+    "projects.locations.autoscalingPolicies.create",
+    "projects.locations.autoscalingPolicies.get",
+    "projects.locations.autoscalingPolicies.list",
+    "projects.locations.autoscalingPolicies.update",
+    "projects.locations.batches.create",
+    "projects.locations.batches.get",
+    "projects.locations.batches.list",
+    "projects.locations.workflowTemplates.create",
+    "projects.locations.workflowTemplates.get",
+    "projects.locations.workflowTemplates.instantiateInline",
+    "projects.locations.workflowTemplates.list",
+    "projects.locations.workflowTemplates.update",
+    "projects.regions.autoscalingPolicies.create",
+    "projects.regions.autoscalingPolicies.get",
+    "projects.regions.autoscalingPolicies.list",
+    "projects.regions.autoscalingPolicies.update",
+    "projects.regions.workflowTemplates.create",
+    "projects.regions.workflowTemplates.get",
+    "projects.regions.workflowTemplates.instantiateInline",
+    "projects.regions.workflowTemplates.list",
+    "projects.regions.workflowTemplates.update"
+  ],
+  "target_paths": [
+    "schemas.AutoscalingPolicy.properties.name.readOnly",
+    "schemas.Batch.properties.name.readOnly",
+    "schemas.WorkflowTemplate.properties.name.readOnly"
+  ],
+  "diff_signature": "313779668a12e9f7836292ef",
+  "status": "canary",
+  "lead_time_days": null,
+  "generated_at": "2026-12-18T13:35:02.579Z"
+}

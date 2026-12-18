@@ -53,7 +53,9 @@
     "resources.projects.resources.locations.resources.processes.resources.runs.resources.lineageevents.methods.list.scopes[2]"
   ],
   "diff_signature": "48da20adcfb355a21fd1c8f5",
-  "status": "canary",
-  "lead_time_days": null,
-  "generated_at": "2026-12-04T18:50:11.553Z"
+  "status": "released",
+  "lead_time_days": 13,
+  "generated_at": "2026-12-04T18:50:11.553Z",
+  "official_release_date": "2026-12-17",
+  "official_release_notes_url": "https://docs.cloud.google.com/knowledge-catalog/docs/release-notes#December_17_2026"
 }
