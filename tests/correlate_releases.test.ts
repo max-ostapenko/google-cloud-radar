@@ -445,4 +445,36 @@ describe('Correlate Releases', () => {
     );
     expect(genericOnly).toBeNull();
   });
+
+  it('parseCorrelateArgs requires explicit --project and ignores GCP_PROJECT env var', () => {
+    const prev = process.env.GCP_PROJECT;
+    process.env.GCP_PROJECT = 'max-ostapenko';
+    try {
+      expect(correlate_releases.parseCorrelateArgs([])).toEqual({
+        dryRun: false,
+        projectId: undefined,
+        databaseId: 'radar',
+      });
+
+      expect(
+        correlate_releases.parseCorrelateArgs([
+          '--dry-run',
+          '--project',
+          'gcp-cloud-radar',
+          '--database',
+          'custom-db',
+        ])
+      ).toEqual({
+        dryRun: true,
+        projectId: 'gcp-cloud-radar',
+        databaseId: 'custom-db',
+      });
+    } finally {
+      if (prev === undefined) {
+        delete process.env.GCP_PROJECT;
+      } else {
+        process.env.GCP_PROJECT = prev;
+      }
+    }
+  });
 });

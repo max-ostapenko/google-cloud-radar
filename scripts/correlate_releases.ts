@@ -704,15 +704,26 @@ export async function runCorrelation(options: {
   return matchedResults;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const args = process.argv.slice(2);
+export function parseCorrelateArgs(args: string[]): {
+  dryRun: boolean;
+  projectId: string | undefined;
+  databaseId: string;
+} {
   const dryRun = args.includes('--dry-run');
   const projectIdx = args.indexOf('--project');
-  const projectId = projectIdx !== -1 ? args[projectIdx + 1] : process.env.GCP_PROJECT || undefined;
+  const projectId =
+    projectIdx !== -1 && args[projectIdx + 1] ? args[projectIdx + 1] : undefined;
   const databaseIdx = args.indexOf('--database');
-  const databaseId = databaseIdx !== -1 ? args[databaseIdx + 1] : 'radar';
+  const databaseId =
+    databaseIdx !== -1 && args[databaseIdx + 1] ? args[databaseIdx + 1] : DEFAULT_FIRESTORE_DB;
 
-  runCorrelation({ dryRun, projectId, databaseId }).catch((err) => {
+  return { dryRun, projectId, databaseId };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const options = parseCorrelateArgs(process.argv.slice(2));
+
+  runCorrelation(options).catch((err) => {
     console.error('Fatal correlate_releases error:', err);
     process.exit(1);
   });
