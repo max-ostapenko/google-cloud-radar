@@ -192,12 +192,27 @@ const posthogHost = (import.meta.env.PUBLIC_POSTHOG_HOST || process.env.PUBLIC_P
       <script is:inline define:vars={{ posthogKey, posthogHost }}>
         (function () {
           var host = window.location.hostname;
-          var isLocal = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.local');
+          var isNonProd =
+            host === 'localhost' ||
+            host === '127.0.0.1' ||
+            host.endsWith('.local') ||
+            host.endsWith('.web.app') ||
+            host.endsWith('.firebaseapp.com');
           var debugLocal = false;
+          var isIgnored = false;
           try {
-            debugLocal = window.location.search.indexOf('posthog_debug=1') !== -1 || window.localStorage.getItem('posthog_debug') === '1';
+            var params = new URLSearchParams(window.location.search);
+            if (params.get('ph_ignore') === '1') {
+              window.localStorage.setItem('ph_ignore', '1');
+            } else if (params.get('ph_ignore') === '0') {
+              window.localStorage.removeItem('ph_ignore');
+            }
+            isIgnored = window.localStorage.getItem('ph_ignore') === '1';
+            debugLocal =
+              params.get('posthog_debug') === '1' ||
+              window.localStorage.getItem('posthog_debug') === '1';
           } catch (e) {}
-          if (isLocal && !debugLocal) {
+          if (isIgnored || (isNonProd && !debugLocal)) {
             return;
           }
           !function (t, e) {
