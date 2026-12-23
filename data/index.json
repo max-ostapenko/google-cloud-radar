@@ -363,9 +363,11 @@
       "schemas.GoogleCloudDatacatalogV1beta1SearchCatalogResult.properties.searchResultType.type",
       "schemas.GoogleCloudDatacatalogV1beta1SearchCatalogResult.type"
     ],
-    "status": "canary",
-    "lead_time_days": null,
-    "generated_at": "2026-12-18T19:35:11.598Z"
+    "status": "released",
+    "lead_time_days": 0,
+    "generated_at": "2026-12-18T19:35:11.598Z",
+    "official_release_date": "2026-12-18",
+    "official_release_notes_url": "https://docs.cloud.google.com/knowledge-catalog/docs/release-notes#December_18_2026"
   },
   {
     "id": "2026-12-18-datacatalog-v1",
@@ -614,9 +616,11 @@
       "schemas.Operation.properties.response.type",
       "schemas.Operation.type"
     ],
-    "status": "canary",
-    "lead_time_days": null,
-    "generated_at": "2026-12-18T19:35:11.587Z"
+    "status": "released",
+    "lead_time_days": 0,
+    "generated_at": "2026-12-18T19:35:11.587Z",
+    "official_release_date": "2026-12-18",
+    "official_release_notes_url": "https://docs.cloud.google.com/knowledge-catalog/docs/release-notes#December_18_2026"
   },
   {
     "id": "2026-12-18-aiplatform-v1beta1",

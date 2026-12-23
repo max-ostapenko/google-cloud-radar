@@ -252,7 +252,9 @@
     "Migrate to a newer version of Data Catalog API (if available) or alternative services for metadata management and search.",
     "Update code to remove calls to `catalog.search` and any `projects.locations.operations` methods."
   ],
-  "status": "canary",
-  "lead_time_days": null,
-  "generated_at": "2026-12-18T19:35:11.587Z"
+  "status": "released",
+  "lead_time_days": 0,
+  "generated_at": "2026-12-18T19:35:11.587Z",
+  "official_release_date": "2026-12-18",
+  "official_release_notes_url": "https://docs.cloud.google.com/knowledge-catalog/docs/release-notes#December_18_2026"
 }
