@@ -105,7 +105,9 @@
     "Migrate any existing code using `datacatalog.v1beta1.catalog.search` to a stable Data Catalog API version (e.g., `v1`) to restore search functionality.",
     "Review your Data Catalog API integrations and transition away from the `v1beta1` API entirely."
   ],
-  "status": "canary",
-  "lead_time_days": null,
-  "generated_at": "2026-12-18T19:35:11.598Z"
+  "status": "released",
+  "lead_time_days": 0,
+  "generated_at": "2026-12-18T19:35:11.598Z",
+  "official_release_date": "2026-12-18",
+  "official_release_notes_url": "https://docs.cloud.google.com/knowledge-catalog/docs/release-notes#December_18_2026"
 }
