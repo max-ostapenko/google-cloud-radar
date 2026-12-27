@@ -472,7 +472,9 @@
     "If using `GoogleCloudAiplatformV1beta1ProcessDataRequestVeoSpec.properties.processType`, update `VEO_OUTPAINTING` to `OMNI`.",
     "Review usage of `projects.locations.agents.tasks.listArtifacts` as it is now deprecated and plan for its eventual removal."
   ],
-  "status": "canary",
-  "lead_time_days": null,
-  "generated_at": "2026-12-14T22:07:08.477Z"
+  "status": "released",
+  "lead_time_days": 12,
+  "generated_at": "2026-12-14T22:07:08.477Z",
+  "official_release_date": "2026-12-26",
+  "official_release_notes_url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes#December_26_2026"
 }

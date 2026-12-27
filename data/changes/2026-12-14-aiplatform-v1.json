@@ -558,7 +558,9 @@
     "Remove any usage of the `temperature` field from `GoogleCloudAiplatformV1AgentModelConfig` objects in your code.",
     "Ensure that the `index` field is always provided and populated when creating or updating `GenaiVertexV1StepDelta`, `GenaiVertexV1StepStart`, or `GenaiVertexV1StepStop` objects."
   ],
-  "status": "canary",
-  "lead_time_days": null,
-  "generated_at": "2026-12-14T22:07:08.465Z"
+  "status": "released",
+  "lead_time_days": 12,
+  "generated_at": "2026-12-14T22:07:08.465Z",
+  "official_release_date": "2026-12-26",
+  "official_release_notes_url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes#December_26_2026"
 }
