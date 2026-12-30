@@ -34,11 +34,20 @@ jobs:
       - name: TypeScript Typecheck
         run: npm run typecheck
 
+      - name: Astro Typecheck
+        run: npm run typecheck --prefix web
+
       - name: Vitest Unit Tests
         run: npm test
 
       - name: Build Astro Frontend
         run: npm run build --prefix web
+
+      - name: Check internal links with Lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --offline --root-dir "${{ github.workspace }}/web/dist" --fallback-extensions html --no-progress './web/dist/**/*.html'
+          fail: true
 
   dependabot:
     name: Dependabot auto-merge

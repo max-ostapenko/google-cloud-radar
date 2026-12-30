@@ -2,12 +2,16 @@
   "name": "gcp-discovery-radar",
   "type": "module",
   "version": "0.1.0",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "scripts": {
     "dev": "astro dev",
     "mock:db": "node scripts/mock_db_server.js",
     "dev:all": "node scripts/mock_db_server.js & astro dev",
     "start": "astro dev",
     "build": "astro build",
+    "typecheck": "astro sync && tsc --noEmit",
     "preview": "astro preview",
     "astro": "astro"
   },
