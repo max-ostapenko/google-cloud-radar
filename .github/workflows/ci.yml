@@ -46,6 +46,12 @@ jobs:
       - name: Check Internal Links
         run: npm run test:links --prefix web
 
+      - name: Check internal links with Lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --offline --root-dir "${{ github.workspace }}/web/dist" --fallback-extensions html --no-progress './web/dist/**/*.html'
+          fail: true
+
   dependabot:
     name: Dependabot auto-merge
     if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'max-ostapenko/google-cloud-radar'
