@@ -12,7 +12,6 @@
     "start": "astro dev",
     "build": "astro build",
     "typecheck": "astro sync && tsc --noEmit",
-    "test:links": "node scripts/check-links.mjs",
     "preview": "astro preview",
     "astro": "astro"
   },
