@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
-import MiniSearch from '../web/node_modules/minisearch/dist/es/index.js';
+import MiniSearch from 'minisearch';
 import {
   deduplicateFeedSiblingVersions,
   fetchFromFirestore,
