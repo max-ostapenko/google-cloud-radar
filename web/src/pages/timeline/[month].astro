@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ChangeCard from '../../components/ChangeCard.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import { deduplicateFeedSiblingVersions, getAllFeedEntries, groupEntriesByMonth, type FeedEntry, type MonthGroup } from '../../lib/feed';
+import { deduplicateFeedSiblingVersions, getAllFeedEntries, groupEntriesByMonth, isIndexableChange, type FeedEntry, type MonthGroup } from '../../lib/feed';
 
 export async function getStaticPaths() {
   const entries = deduplicateFeedSiblingVersions(await getAllFeedEntries());
@@ -42,6 +42,8 @@ const nextGroup = currentMonthIdx >= 0 && currentMonthIdx < monthGroups.length -
 const prevUrl = prevGroup ? `${siteOrigin}/timeline/${prevGroup.key}` : undefined;
 const nextUrl = nextGroup ? `${siteOrigin}/timeline/${nextGroup.key}` : undefined;
 
+const indexableEntries = group.entries.filter(isIndexableChange);
+
 const schemaData = {
   "@context": "https://schema.org",
   "@type": "CollectionPage",
@@ -60,8 +62,8 @@ const schemaData = {
   },
   mainEntity: {
     "@type": "ItemList",
-    numberOfItems: group.totalCount,
-    itemListElement: group.entries.slice(0, 50).map((entry, idx) => ({
+    numberOfItems: indexableEntries.length,
+    itemListElement: indexableEntries.slice(0, 50).map((entry, idx) => ({
       "@type": "ListItem",
       position: idx + 1,
       url: `${siteOrigin}/changes/${entry.slug}`,
@@ -197,7 +199,7 @@ const schemaData = {
         <span id="timeline-inline-search-text"></span>
         <div class="inline-search-actions">
           <button id="timeline-inline-search-clear" class="inline-search-clear-btn" type="button">Clear</button>
-          <a id="timeline-inline-search-all" class="inline-search-all-link" href="/">Search all services →</a>
+          <a id="timeline-inline-search-all" class="inline-search-all-link" href="/" rel="nofollow">Search all services →</a>
         </div>
       </div>
 

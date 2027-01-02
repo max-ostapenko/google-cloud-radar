@@ -2,6 +2,8 @@
 User-agent: *
 Allow: /
 Disallow: /cdn-cgi/
+Disallow: /*?q=
+Disallow: /*?filter=
 
 # Dedicated AI Search & Agent Directives
 User-agent: GPTBot
@@ -23,5 +25,4 @@ Allow: /
 Sitemap: https://google-cloud-radar.com/sitemap-index.xml
 
 # LLM Context File (https://llmstxt.org)
-# llms.txt: https://google-cloud-radar.com/llms.txt
-llms-txt: https://google-cloud-radar.com/llms.txt
+# llms-txt: https://google-cloud-radar.com/llms.txt

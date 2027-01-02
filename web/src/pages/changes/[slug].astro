@@ -625,7 +625,7 @@ const shouldIndex = isIndexableChange(entry);
             entry.tags && entry.tags.length > 0 && (
               <div class="tags-section">
                 {entry.tags.map((tag) => (
-                  <a href={`/?q=${encodeURIComponent(tag)}&timeline=all`} class="tag-chip">#{tag}</a>
+                  <a href={`/?q=${encodeURIComponent(tag)}&timeline=all`} class="tag-chip" rel="nofollow">#{tag}</a>
                 ))}
               </div>
             )

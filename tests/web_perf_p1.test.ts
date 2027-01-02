@@ -243,7 +243,7 @@ describe('Web CWV & cold-load Firebase performance invariants', () => {
     );
     expect(slugSource).toContain('related-updates-section');
     expect(slugSource).toContain('class="tag-chip"');
-    expect(slugSource).toContain('<a href={`/?q=${encodeURIComponent(tag)}&timeline=all`} class="tag-chip">');
+    expect(slugSource).toContain('<a href={`/?q=${encodeURIComponent(tag)}&timeline=all`} class="tag-chip" rel="nofollow">');
   });
 
   it('scopes immutable caching to hashed assets, deduplicates footer counts, and hardens mock Firestore server (a0c61d74 / d08150ef / 72bfa539 / 19180308)', () => {
