@@ -226,10 +226,17 @@ describe('Sitemap and Schema Indexing Integration', () => {
     expect(wildcardDataRule).toBeDefined();
     expect(wildcardDataRule!.headers.some((h) => h.key === 'X-Robots-Tag')).toBe(false);
 
-    const rootFeedRule = headers.find((h) => h.source === '/@(rss.xml|atom.xml|api/feed.json|api/stats.json)');
+    const rootFeedRule = headers.find((h) => h.source === '/@(rss.xml|atom.xml)');
     expect(rootFeedRule?.headers.find((h) => h.key === 'X-Robots-Tag')?.value).toBe('noindex');
+
+    const apiFeedRule = headers.find((h) => h.source === '/api/@(feed.json|stats.json)');
+    expect(apiFeedRule?.headers.find((h) => h.key === 'X-Robots-Tag')?.value).toBe('noindex');
 
     const svcFeedRule = headers.find((h) => h.source === '/services/*/@(rss.xml|atom.xml|feed.json)');
     expect(svcFeedRule?.headers.find((h) => h.key === 'X-Robots-Tag')?.value).toBe('noindex');
+
+    for (const rule of headers) {
+      expect(rule.source, `Header glob contains '/' inside @(...): ${rule.source}`).not.toMatch(/@\([^)]*\//);
+    }
   });
 });
