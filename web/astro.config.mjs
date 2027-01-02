@@ -8,8 +8,52 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const changesDirPath = path.resolve(__dirname, '../data/changes');
 const indexFilePath = path.resolve(__dirname, '../data/index.json');
+const taxonomyFilePath = path.resolve(__dirname, '../data/taxonomy.json');
 const changeMap = new Map();
 const rawDocs = [];
+
+const serviceNameByLookup = new Map();
+if (fs.existsSync(taxonomyFilePath)) {
+  try {
+    const taxonomy = JSON.parse(fs.readFileSync(taxonomyFilePath, 'utf8'));
+    const servicesRaw = taxonomy?.services || {};
+    for (const [key, svc] of Object.entries(servicesRaw)) {
+      const canonicalName = svc?.name || key;
+      const registerLookup = (val) => {
+        if (!val) return;
+        const lower = String(val).toLowerCase().trim();
+        if (lower) serviceNameByLookup.set(lower, canonicalName);
+        const clean = lower.replace(/[^a-z0-9]/g, '');
+        if (clean) serviceNameByLookup.set(clean, canonicalName);
+      };
+      registerLookup(key);
+      registerLookup(svc?.name);
+      if (Array.isArray(svc?.aliases)) {
+        for (const alias of svc.aliases) registerLookup(alias);
+      }
+    }
+  } catch (err) {
+    console.warn('Failed to parse data/taxonomy.json for sitemap serialization:', err.message);
+  }
+}
+
+function findServiceName(serviceOrApi) {
+  if (!serviceOrApi) return null;
+  const lower = String(serviceOrApi).toLowerCase().trim();
+  if (serviceNameByLookup.has(lower)) return serviceNameByLookup.get(lower);
+  const prefix = lower.split('.')[0].split(':')[0];
+  if (serviceNameByLookup.has(prefix)) return serviceNameByLookup.get(prefix);
+  const clean = lower.replace(/[^a-z0-9]/g, '');
+  if (clean && serviceNameByLookup.has(clean)) return serviceNameByLookup.get(clean);
+  return null;
+}
+
+function slugify(str) {
+  return String(str)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)+/g, '');
+}
 
 if (fs.existsSync(changesDirPath)) {
   try {
@@ -99,6 +143,15 @@ for (const [versionlessSlug, members] of siblingGroups.entries()) {
   });
 }
 
+const activeServiceSlugs = new Set();
+for (const item of rawDocs) {
+  const api = item.doc.api || item.rawSlug.split('-').slice(3).join('-').replace(/_v\d+$/, '');
+  const rawService = item.doc.service || item.doc.service_name || '';
+  const apiPrefix = api ? api.split('.')[0].split(':')[0].toLowerCase() : '';
+  const service = findServiceName(apiPrefix) || findServiceName(rawService) || rawService || 'Google Cloud';
+  activeServiceSlugs.add(slugify(service));
+}
+
 function isIndexableChangeDoc(doc) {
   if (!doc) return true;
   const proseLen = `${doc.summary || ''} ${doc.details || ''}`.trim().length;
@@ -128,6 +181,10 @@ export default defineConfig({
           const slug = changeMatch[1];
           const doc = changeMap.get(slug);
           if (doc && !isIndexableChangeDoc(doc)) return false;
+        }
+        const serviceMatch = page.match(/\/services\/([^/]+)\/?$/);
+        if (serviceMatch && activeServiceSlugs.size > 0 && !activeServiceSlugs.has(serviceMatch[1])) {
+          return false;
         }
         return true;
       },

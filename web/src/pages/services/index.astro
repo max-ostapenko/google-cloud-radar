@@ -4,8 +4,9 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { ECOSYSTEMS, getServicesList, type ServiceInfo } from '../../lib/feed';
 
 const services = await getServicesList();
+const indexableServices = services.filter((s) => s.count > 0);
 const totalBreaking = services.reduce((sum, s) => sum + s.breakingCount, 0);
-const activeServicesCount = services.filter((s) => s.count > 0).length;
+const activeServicesCount = indexableServices.length;
 
 const servicesByEcosystem = ECOSYSTEMS.map((eco) => ({
   ecosystem: eco,
@@ -42,8 +43,8 @@ const schemaData = {
   },
   mainEntity: {
     '@type': 'ItemList',
-    numberOfItems: services.length,
-    itemListElement: services.slice(0, 100).map((svc: ServiceInfo, idx: number) => ({
+    numberOfItems: indexableServices.length,
+    itemListElement: indexableServices.slice(0, 100).map((svc: ServiceInfo, idx: number) => ({
       '@type': 'ListItem',
       position: idx + 1,
       url: `${siteOrigin}/services/${svc.slug}`,

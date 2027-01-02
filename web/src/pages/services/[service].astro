@@ -124,6 +124,7 @@ const schemaData = {
   ogImage="/og-image.png"
   schemaData={schemaData}
   noindex={entries.length === 0}
+  robots={entries.length === 0 ? "noindex, follow" : undefined}
 >
   <div class="service-hub-container">
     <!-- Breadcrumb Navigation -->
@@ -240,7 +241,7 @@ const schemaData = {
       <span id="service-inline-search-text"></span>
       <div class="inline-search-actions">
         <button id="service-inline-search-clear" class="inline-search-clear-btn" type="button">Clear</button>
-        <a id="service-inline-search-all" class="inline-search-all-link" href="/">Search all services →</a>
+        <a id="service-inline-search-all" class="inline-search-all-link" href="/" rel="nofollow">Search all services →</a>
       </div>
     </div>
 

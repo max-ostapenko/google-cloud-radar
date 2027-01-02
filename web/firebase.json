@@ -234,6 +234,24 @@
             "value": "*"
           }
         ]
+      },
+      {
+        "source": "/@(rss.xml|atom.xml|api/feed.json|api/stats.json)",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex"
+          }
+        ]
+      },
+      {
+        "source": "/services/*/@(rss.xml|atom.xml|feed.json)",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex"
+          }
+        ]
       }
     ]
   },

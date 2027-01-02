@@ -70,13 +70,27 @@ describe('Sitemap and Schema Indexing Integration', () => {
     expect(breadcrumbsTemplate).toContain('position: index + 1');
   });
 
-  it('generated dist output (when built) excludes /breaking and /404 from sitemap-0.xml', () => {
+  it('generated dist output (when built) excludes /breaking, /404, and all noindex pages from sitemap-0.xml', () => {
     const sitemapPath = path.resolve(REPO_ROOT, 'web/dist/sitemap-0.xml');
     if (!fs.existsSync(sitemapPath)) return;
 
     const content = fs.readFileSync(sitemapPath, 'utf-8');
     expect(content).not.toContain('<loc>https://google-cloud-radar.com/breaking</loc>');
     expect(content).not.toContain('https://google-cloud-radar.com/404');
+
+    const distDir = path.resolve(REPO_ROOT, 'web/dist');
+    const locs = [...content.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    const noindexUrls: string[] = [];
+    for (const loc of locs) {
+      const rel = new URL(loc).pathname.replace(/^\/|\/$/g, '');
+      const htmlPath = rel ? path.join(distDir, rel, 'index.html') : path.join(distDir, 'index.html');
+      if (!fs.existsSync(htmlPath)) continue;
+      const html = fs.readFileSync(htmlPath, 'utf-8');
+      if (/<meta[^>]+name="robots"[^>]+content="noindex/i.test(html)) {
+        noindexUrls.push(loc);
+      }
+    }
+    expect(noindexUrls).toEqual([]);
   });
 
   it('service page generated HTML (when built) emits compliant CollectionPage and BreadcrumbList schemas', () => {
@@ -202,5 +216,20 @@ describe('Sitemap and Schema Indexing Integration', () => {
     const robotsPath = path.resolve(REPO_ROOT, 'web/public/robots.txt');
     const robotsContent = fs.readFileSync(robotsPath, 'utf-8');
     expect(robotsContent).toContain('Disallow: /cdn-cgi/');
+    expect(robotsContent).toContain('Disallow: /*?q=');
+    expect(robotsContent).toContain('Disallow: /*?filter=');
+    expect(robotsContent).not.toMatch(/^llms-txt:/m);
+
+    const headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }> =
+      firebaseConfig.hosting.headers;
+    const wildcardDataRule = headers.find((h) => h.source === '**/*.@(json|xml|txt)');
+    expect(wildcardDataRule).toBeDefined();
+    expect(wildcardDataRule!.headers.some((h) => h.key === 'X-Robots-Tag')).toBe(false);
+
+    const rootFeedRule = headers.find((h) => h.source === '/@(rss.xml|atom.xml|api/feed.json|api/stats.json)');
+    expect(rootFeedRule?.headers.find((h) => h.key === 'X-Robots-Tag')?.value).toBe('noindex');
+
+    const svcFeedRule = headers.find((h) => h.source === '/services/*/@(rss.xml|atom.xml|feed.json)');
+    expect(svcFeedRule?.headers.find((h) => h.key === 'X-Robots-Tag')?.value).toBe('noindex');
   });
 });
